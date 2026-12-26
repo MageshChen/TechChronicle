@@ -1,0 +1,3 @@
+window.DATA = window.DATA || {};
+for (const [key,name] of [["android","Android"],["linux","Linux kernel"],["struts","Struts"],["jpa","JPA / Hibernate"],["postgresql","PostgreSQL"],["mysql","MySQL"],["kafka","Apache Kafka"],["mongodb","MongoDB"],["redis","Redis"],["aws","AWS"],["azure","Azure"],["gcp","Google Cloud"],["docker","Docker"],["kubernetes","Kubernetes"],["jenkins","Jenkins"],["githubactions","GitHub Actions"],["terraform","Terraform"],["claude","Claude"],["gpt","GPT"],["gemini","Gemini"],["llama","Llama"],["mistral","Mistral"],["deepseek","DeepSeek"],["qwen","Qwen"],["githubcopilot","GitHub Copilot"],["microsoftcopilot","Microsoft Copilot"]]) if (!DATA[key]) DATA[key] = {name,releases:[],pending:true};
+window.DATA_CATALOG_LOADED=true;

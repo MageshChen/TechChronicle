@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technology release history</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182338;font:16px system-ui,sans-serif}header{background:#17263d;color:white;padding:28px max(5vw,20px)}h1{margin:0 0 6px}main{max-width:1150px;margin:auto;padding:24px}section,article,.compare-panel{background:white;border:1px solid #d9e0eb;border-radius:12px;padding:18px;margin-bottom:14px}label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input,select,button{font:inherit;padding:9px;border:1px solid #aebbd0;border-radius:7px;background:white;color:inherit}input{width:100%}.controls,.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.compare>div{min-width:0}select{max-width:100%;width:100%}h2,h3{margin:0 0 8px}small,.muted{color:#53647b}.tag{display:inline-block;background:#e8effa;border-radius:20px;padding:3px 9px;font-size:12px;margin-right:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f3f8;padding:12px;border-radius:7px}a{color:#2256a0}li{margin:12px 0}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #5485d9}
+.compare-panel summary{cursor:pointer;font-weight:650}.compare-panel[open] summary{margin-bottom:14px}.compare-panel summary:focus-visible{outline:3px solid #5485d9}
+.timeline-actions{display:flex;gap:8px;margin:12px 0}.release-card{background:white;border:1px solid #d9e0eb;border-radius:12px;padding:18px;margin-bottom:14px}.release-card summary{cursor:pointer;font-weight:650}.release-card[open] summary{margin-bottom:12px}.release-card summary:focus-visible{outline:3px solid #5485d9}
+.change-card{border-left:2px solid #d9e0eb;padding:6px 12px}.change-card summary{font-weight:500}.change-card[open] summary{margin-bottom:8px}
+</style>
+<header><h1>Technology release history</h1><div>Browse releases, search changes, and compare versions locally.</div></header>
+<main>
+<section class="controls"><div><label for="tech">Technology</label><select id="tech"></select></div><div><label for="query">Search changes</label><input id="query" placeholder="Try thread, records, or a version"></div><div><label for="order">Order</label><select id="order"><option value="old">Oldest first</option><option value="new">Newest first</option></select></div></section>
+<details id="compare-panel" class="compare-panel"><summary>Compare versions</summary><div id="compare-content" hidden><div class="compare"><div><label for="left">First version</label><select id="left"></select></div><div><label for="right">Second version</label><select id="right"></select></div></div><div id="comparison" class="compare" aria-live="polite"></div></div></details>
+<h2>Release timeline</h2>
+<div class="timeline-actions"><button id="expand-all" type="button">Expand all</button><button id="collapse-all" type="button">Collapse all</button></div>
+<p id="count" class="muted" aria-live="polite"></p><div id="timeline"></div>
+</main>
+<script src="data/index.js"></script>
+<script>
+async function loadTechnologies(){
+  const files=window.TECH_FILES;
+  if(!Array.isArray(files)||!files.length)throw new Error('No technology files are listed in data/index.js.');
+  const warnings=[];
+  for(const src of files){
+    try{
+      await new Promise((resolve,reject)=>{
+        const beforeText=JSON.stringify(window.DATA||{});
+        const beforeData=JSON.parse(beforeText);
+        const catalogWasLoaded=window.DATA_CATALOG_LOADED===true;
+        const script=document.createElement('script');
+        script.src=src;
+        let settled=false;
+        const cleanup=()=>window.removeEventListener('error',onRuntimeError,true);
+        const restore=()=>{window.DATA=beforeData;if(!catalogWasLoaded&&src.endsWith('catalog.js'))window.DATA_CATALOG_LOADED=false;};
+        const fail=error=>{if(settled)return;settled=true;cleanup();restore();reject(error);};
+        const onRuntimeError=event=>{
+          let matches=event.filename===script.src;
+          try{matches=matches||new URL(event.filename,document.baseURI).href===script.src}catch{}
+          if(matches)fail(new Error('Script error in '+src));
+        };
+        window.addEventListener('error',onRuntimeError,true);
+        script.onload=()=>{
+          if(settled)return;
+          const registered=JSON.stringify(window.DATA||{})!==beforeText;
+          const catalogFinished=src.endsWith('catalog.js')&&!catalogWasLoaded&&window.DATA_CATALOG_LOADED===true;
+          settled=true;cleanup();
+          if(registered||catalogFinished)resolve();
+          else reject(new Error('Loaded '+src+' but it did not register technology data.'));
+        };
+        script.onerror=()=>fail(new Error('Could not load '+src));
+        document.head.append(script);
+      });
+    }catch(error){warnings.push(error.message);}
+  }
+  if(!Object.keys(window.DATA||{}).length)throw new Error(warnings.length?'No technology data could be loaded. '+warnings.join(' '):'No technology data was registered.');
+  for(const [key,tech] of Object.entries(window.DATA)){
+    let problem='';
+    if(!Array.isArray(tech.releases))problem=key+': releases must be an array.';
+    else{
+      const seen=new Set();
+      for(const release of tech.releases){
+        if(!Number.isSafeInteger(release.versionOrder)||release.versionOrder<1||seen.has(release.versionOrder)){
+          problem=key+' '+(release.version||'unknown')+': versionOrder must be a unique positive integer.';
+          break;
+        }
+        seen.add(release.versionOrder);
+      }
+    }
+    if(problem){warnings.push(problem);delete window.DATA[key];}
+  }
+  if(!Object.keys(window.DATA||{}).length)throw new Error('No valid technology data could be loaded. '+warnings.join(' '));
+  return warnings;
+}
+async function startViewer(){
+let loadWarnings=[];try{loadWarnings=await loadTechnologies()}catch(error){
+  document.getElementById('count').textContent=error.message;
+  return;
+}
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const data=Object.values(window.DATA||{});
+function option(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
+data.forEach((d,i)=>option($('tech'),i,d.name));
+function releases(){return data[Number($('tech').value)]?.releases||[]}
+function normalize(value){return String(value??'').toLowerCase().replace(/\s+/g,' ').trim()}
+function searchTerms(q){return /^(thread|threads|threading|multithreading|concurrency|concurrent)$/.test(q)?['thread','concurrency','concurrent','synchroniz','executor','fork/join','scoped values']:[q]}
+function matchingChanges(r,q){
+ if(!q||normalize(r.version)===q)return r.changes||[];
+ const terms=searchTerms(q);
+ return (r.changes||[]).filter(c=>[c.title,c.notes,c.code,...(c.topics||[])].some(v=>terms.some(t=>normalize(v).includes(t))));
+}
+function matchesRelease(r,q){return !q||normalize(r.version)===q||matchingChanges(r,q).length>0}
+function releaseDate(r){const d=String(r.date??'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;const t=Date.parse(d+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===d?d:null}
+function sortReleases(a,b,order){return order==='new'?b.versionOrder-a.versionOrder:a.versionOrder-b.versionOrder}
+function showRelease(r,open=false,query=""){
+ const a=el('details',undefined,'release-card');a.open=open;
+ const summary=el('summary',r.version+' · '+(releaseDate(r)||r.releaseMonth||'unknown')+(r.lts?' · LTS':''));
+ a.append(summary);
+ const ul=el('ul');
+ for(const c of matchingChanges(r,query)){
+   const li=el('li'),feature=el('details',undefined,'change-card');
+   const heading=el('summary');heading.append(el('span',c.type,'tag'),el('strong',c.title));
+   feature.append(heading,el('p',c.notes));
+   if(c.code)feature.append(el('small','Example fragment'),el('pre',c.code));
+   li.append(feature);ul.append(li);
+ }
+ a.append(ul);
+ if(r.sources?.length)a.append(el('small','Sources'));
+ for(const s of r.sources||[]){try{const u=new URL(s);if(!['https:','http:'].includes(u.protocol))continue;const link=el('a',u.hostname+' / '+u.pathname.split('/').filter(Boolean).pop());link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';a.append(link,' ')}catch{}}
+ return a
+}
+function render(){const selected=data[Number($('tech').value)];if(selected?.pending){$('timeline').replaceChildren(el('p','History pending. Add sourced release data in data/<tech>.js and register it in data/index.js.','muted'));$('count').textContent=selected.name+' · pending';return}const q=normalize($('query').value);const rs=releases().filter(r=>matchesRelease(r,q)).slice().sort((a,b)=>sortReleases(a,b,$('order').value));$('timeline').replaceChildren(...rs.map((r,i)=>showRelease(r,i===0,q)));$('count').textContent=q?'Topic history · '+rs.length+' matching releases':rs.length+' releases';if(loadWarnings.length)$('count').textContent+=' · Some files were skipped: '+loadWarnings.join(' ')}
+function compare(){if(!$('compare-panel').open)return;const rs=releases();$('comparison').replaceChildren();for(const id of ['left','right']){const r=rs[Number($(id).value)];if(r)$('comparison').append(showRelease(r,true))}}
+function fillCompareLists(preserve=false){
+ const rs=releases();
+ const ordered=rs.map((r,i)=>({r,i})).sort((a,b)=>sortReleases(a.r,b.r,$('order').value));
+ for(const [position,id] of ['left','right'].entries()){
+   const previous=preserve?$(id).value:null;
+   $(id).replaceChildren();
+   ordered.forEach(({r,i})=>option($(id),i,r.version));
+   if(ordered.length){
+     const keep=previous!==null&&ordered.some(({i})=>String(i)===String(previous));
+     $(id).value=keep?String(previous):String(ordered[position===0?0:ordered.length-1].i);
+   }
+ }
+}
+function selectTech(){fillCompareLists();compare();render()}
+$('compare-panel').ontoggle=()=>{const open=$('compare-panel').open;$('compare-content').hidden=!open;if(open)compare();else $('comparison').replaceChildren()};
+$('expand-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=true);
+$('collapse-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=false);
+$('tech').onchange=selectTech;$('query').oninput=render;$('order').onchange=()=>{fillCompareLists(true);compare();render()};$('left').onchange=compare;$('right').onchange=compare;selectTech();
+
+}
+startViewer();
+</script></html>
