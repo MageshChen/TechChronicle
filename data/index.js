@@ -33,5 +33,6 @@ window.TECH_FILES = [
   "data/redis.js",
   "data/struts.js",
   "data/terraform.js",
+  "data/java27-examples.js",
   "data/catalog.js"
 ];
