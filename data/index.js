@@ -6,6 +6,7 @@ window.TECH_FILES = [
   "data/javaconcurrency.js",
   "data/javajvm.js",
   "data/java-guides.js",
+  "data/java-news.js",
   "data/python.js",
   "data/react.js",
   "data/angular.js",
@@ -40,5 +41,9 @@ window.TECH_FILES = [
   "data/struts.js",
   "data/terraform.js",
   "data/java27-examples.js",
-  "data/catalog.js"
+  "data/catalog.js",
+  "data/non-java-language-guides.js",
+  "data/non-java-data-guides.js",
+  "data/non-java-infrastructure-guides.js",
+  "data/non-java-ai-guides.js"
 ];

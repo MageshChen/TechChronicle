@@ -64,6 +64,33 @@ DATA["kafka"] = {
       "sources": [
         "https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/"
       ]
+    },
+    {
+      "version": "4.4.0",
+      "versionOrder": 4,
+      "date": "2026-10-22",
+      "releaseMonth": "2026-10",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Dead-letter queues for share groups",
+          "notes": "Kafka 4.4 adds dead-letter queue support for share groups, allowing failed records to be routed for separate inspection and recovery.",
+          "code": "",
+          "type": "added",
+          "topics": ["share groups", "dead-letter queues"]
+        },
+        {
+          "title": "Unify cluster metadata bootstrapping",
+          "notes": "The release introduces unified cluster metadata bootstrapping improvements; review the upgrade notes before changing a production cluster.",
+          "code": "",
+          "type": "changed",
+          "topics": ["metadata", "upgrade"]
+        }
+      ],
+      "sources": [
+        "https://kafka.apache.org/community/downloads/",
+        "https://downloads.apache.org/kafka/4.4.0/RELEASE_NOTES.html"
+      ]
     }
   ]
 };

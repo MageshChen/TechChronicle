@@ -94,6 +94,25 @@ DATA["mongodb"] = {
       "sources": [
         "https://www.mongodb.com/docs/manual/release-notes/8.0/"
       ]
+    },
+    {
+      "version": "9.0.9",
+      "versionOrder": 5,
+      "date": "2026-12-08",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Security and reliability fixes",
+          "notes": "MongoDB 9.0.9 includes important security and reliability improvements. Review the version-specific advisories and upgrade guidance before deploying.",
+          "code": "",
+          "type": "fixed",
+          "topics": ["security", "reliability"]
+        }
+      ],
+      "sources": [
+        "https://www.mongodb.com/docs/manual/release-notes/9.0/"
+      ]
     }
   ]
 };

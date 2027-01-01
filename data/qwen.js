@@ -64,6 +64,25 @@ DATA["qwen"] = {
       "sources": [
         "https://qwenlm.github.io/blog/qwen3/"
       ]
+    },
+    {
+      "version": "Qwen3Guard",
+      "versionOrder": 4,
+      "date": "2025-09-23",
+      "releaseMonth": "2025-09",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Introduce streaming safety guardrails",
+          "notes": "Qwen3Guard is a safety-classification model that evaluates prompts and responses, returning risk levels and categories for multilingual content.",
+          "code": "",
+          "type": "added",
+          "topics": ["safety", "moderation", "streaming"]
+        }
+      ],
+      "sources": [
+        "https://qwenlm.github.io/blog/qwen3guard/"
+      ]
     }
   ]
 };

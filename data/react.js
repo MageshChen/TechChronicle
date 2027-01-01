@@ -178,6 +178,18 @@ DATA["react"] = {
           "notes": "A ref on a fragment exposes a FragmentInstance for supported operations on its children.",
           "code": "",
           "type": "added"
+        },
+        {
+          "title": "Animate UI updates with ViewTransition",
+          "notes": "The stable ViewTransition component integrates React transitions with the browser View Transition API for enter, exit, update, and shared-element animations.",
+          "code": "import { ViewTransition, startTransition, useState } from \"react\";\n\nfunction TogglePanel() {\n  const [visible, setVisible] = useState(false);\n  return <>\n    <button onClick={() => startTransition(() => setVisible(value => !value))}>\n      Toggle\n    </button>\n    {visible && <ViewTransition><section>Details</section></ViewTransition>}\n  </>;\n}",
+          "type": "added"
+        },
+        {
+          "title": "Tag transitions with their cause",
+          "notes": "addTransitionType lets a ViewTransition choose animations based on why a state update happened, such as moving forward or backward in a carousel.",
+          "code": "startTransition(() => {\n  addTransitionType(\"next\");\n  setCurrentSlide(index => index + 1);\n});",
+          "type": "added"
         }
       ],
       "sources": [

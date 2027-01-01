@@ -475,15 +475,27 @@ DATA["angular"] = {
     },
     {
       "version": "22",
-      "date": "unknown",
-      "releaseMonth": "unknown",
+      "date": "2026-06-03",
+      "releaseMonth": "2026-06",
       "lts": false,
       "changes": [
         {
           "title": "Angular Aria stable",
-          "notes": "Angular Aria patterns are available for production use.",
+          "notes": "Angular Aria's accessible UI patterns and test harnesses are stable for production use, with styles and business logic remaining under application control.",
           "code": "",
           "type": "changed"
+        },
+        {
+          "title": "Signal Forms stable",
+          "notes": "Signal Forms combine reactive, typed form state with signal-based APIs and custom validation. The Angular v22 release marks the API production-ready.",
+          "code": "import { signal } from \"@angular/core\";\nimport { form, required } from \"@angular/forms/signals\";\n\nconst payment = signal({ paymentType: \"\", amount: 0 });\nconst paymentForm = form(payment, schema => {\n  required(schema.paymentType, { message: \"Choose a payment type\" });\n});",
+          "type": "added"
+        },
+        {
+          "title": "Asynchronous reactivity APIs stable",
+          "notes": "resource and httpResource bring asynchronous loading into signal-based state, with status and value APIs that can drive templates without manual subscription bookkeeping.",
+          "code": "import { computed, resource, signal } from \"@angular/core\";\n\nconst city = signal(\"Chicago\");\nconst weather = resource({\n  params: () => ({ city: city() }),\n  loader: ({ params }) => fetchWeather(params.city)\n});\nconst temperature = computed(() =>\n  weather.hasValue() ? weather.value().temperature : \"Loading...\"\n);",
+          "type": "added"
         }
       ],
       "sources": [

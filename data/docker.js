@@ -85,6 +85,25 @@ DATA["docker"] = {
       "sources": [
         "https://docs.docker.com/engine/release-notes/28/"
       ]
+    },
+    {
+      "version": "29.10.2",
+      "versionOrder": 5,
+      "date": "2026-12-10",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Fix Windows junction path handling",
+          "notes": "Docker Engine 29.10.2 updates scoped path resolution to address a Windows junction security issue. Review the release milestone for the full change list.",
+          "code": "",
+          "type": "fixed",
+          "topics": ["security", "Windows"]
+        }
+      ],
+      "sources": [
+        "https://github.com/moby/moby/releases/tag/docker-v29.10.2"
+      ]
     }
   ]
 };

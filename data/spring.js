@@ -321,6 +321,49 @@ DATA["spring"] = {
         "https://spring.io/blog/2025/11/20/spring-boot-4-0-0-available-now/"
       ],
       "versionOrder": 9
+    },
+    {
+      "version": "4.2.0",
+      "date": "2026-11-19",
+      "releaseMonth": "2026-11",
+      "lts": false,
+      "changes": [
+        {
+          "title": "AMQP 1.0 support",
+          "notes": "Spring Boot adds generic AMQP 1.0 support and tailored integration for RabbitMQ.",
+          "code": "",
+          "type": "added"
+        },
+        {
+          "title": "OpenTelemetry semantic conventions",
+          "notes": "Applications can opt in to OpenTelemetry semantic conventions, alongside broader observability improvements.",
+          "code": "",
+          "type": "added"
+        },
+        {
+          "title": "LDAP SSL bundles",
+          "notes": "SSL bundles can configure LDAP connections, including the embedded LDAP server.",
+          "code": "",
+          "type": "added"
+        },
+        {
+          "title": "Share build caches across CI runners",
+          "notes": "Cloud Native Buildpacks can use registry-backed caches so separate CI runners reuse build layers.",
+          "code": "",
+          "type": "added"
+        },
+        {
+          "title": "Deprecate RestTemplate support",
+          "notes": "The release deprecates RestTemplate and TestRestTemplate support in favor of RestClient and RestTestClient. Review migration needs before upgrading.",
+          "code": "RestClient client = RestClient.create(\"https://api.example\");\nString status = client.get()\n    .uri(\"/health\")\n    .retrieve()\n    .body(String.class);",
+          "type": "changed"
+        }
+      ],
+      "sources": [
+        "https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/",
+        "https://github.com/spring-projects/spring-boot/releases/tag/v4.2.0"
+      ],
+      "versionOrder": 10
     }
   ]
 };

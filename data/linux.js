@@ -145,6 +145,33 @@ DATA["linux"] = {
       "sources": [
         "https://kernelnewbies.org/Linux_6.14"
       ]
+    },
+    {
+      "version": "7.3",
+      "versionOrder": 7,
+      "date": "2026-10-18",
+      "releaseMonth": "2026-10",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Improve scheduler, filesystem, and GPU performance",
+          "notes": "Linux 7.3 completes support for per-cgroup BPF schedulers and improves cgroup scheduling, Btrfs/ext4 performance, and VRAM management on low-end GPUs.",
+          "code": "",
+          "type": "changed",
+          "topics": ["scheduling", "filesystems", "GPU memory"]
+        },
+        {
+          "title": "Add failfs and fchroot sandboxing",
+          "notes": "The release adds a new sandboxing approach using the failfs pseudo-filesystem and fchroot system call.",
+          "code": "",
+          "type": "added",
+          "topics": ["sandboxing", "failfs", "fchroot"]
+        }
+      ],
+      "sources": [
+        "https://kernelnewbies.org/Linux_7.3",
+        "https://www.kernel.org/releases.html"
+      ]
     }
   ]
 };
