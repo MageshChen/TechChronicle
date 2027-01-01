@@ -198,4 +198,71 @@
       sources: ["https://learn.microsoft.com/microsoft-copilot-studio/guidance/", "https://learn.microsoft.com/microsoft-copilot-studio/admin-data-loss-prevention"]
     }
   ]);
+
+  const aiModelSections = [
+    ["claude", "claudeGuide"],
+    ["deepseek", "deepseekGuide"],
+    ["gemini", "geminiGuide"],
+    ["gemma", "gemmaGuide"],
+    ["gpt", "gptGuide"],
+    ["grok", "grokGuide"],
+    ["llama", "llamaGuide"],
+    ["mistral", "mistralGuide"],
+    ["qwen", "qwenGuide"],
+    ["githubcopilot", "githubCopilotGuide"],
+    ["microsoftcopilot", "microsoftCopilotGuide"]
+  ];
+  const aiRootKeys = new Set(aiModelSections.map(([rootKey]) => rootKey));
+  const aiGuideKeys = new Set(aiModelSections.map(([, guideKey]) => guideKey));
+  const aiSections = [];
+
+  if (DATA.ai) throw new Error("The AI portfolio key is already in use.");
+  for (const [rootKey, guideKey] of aiModelSections) {
+    const history = DATA[rootKey];
+    const modelGuide = DATA[guideKey];
+    if (!history || !modelGuide) {
+      throw new Error(`Missing AI history or guide data for ${rootKey}.`);
+    }
+    history.kind = "guide";
+    history.sectionFor = "AI";
+    history.name = `${history.name} release history`;
+    history.sectionTitle = history.name;
+    history.itemLabel = "changes";
+    modelGuide.sectionFor = "AI";
+    aiSections.push([`${rootKey}History`, history], [guideKey, modelGuide]);
+  }
+
+  const aiPortfolio = {
+    name: "AI",
+    releases: [{
+      version: "AI model and assistant portfolio",
+      versionOrder: 1,
+      date: "unknown",
+      releaseMonth: "overview",
+      lts: false,
+      changes: [{
+        title: "Browse AI model and assistant sections",
+        notes: "AI is a portfolio of independently versioned model families and assistants, not one versioned product. Choose a provider's release history for sourced milestones or its guide for practical examples.",
+        code: "",
+        type: "overview"
+      }],
+      sources: []
+    }]
+  };
+
+  const entries = Object.entries(DATA);
+  const firstAiIndex = entries.findIndex(([key]) => aiRootKeys.has(key));
+  if (firstAiIndex < 0) throw new Error("No AI model histories were registered.");
+
+  const consumedKeys = new Set([...aiRootKeys, ...aiGuideKeys]);
+  const orderedEntries = [];
+  entries.forEach(([key, value], index) => {
+    if (index === firstAiIndex) {
+      orderedEntries.push(["ai", aiPortfolio], ...aiSections);
+    }
+    if (!consumedKeys.has(key)) orderedEntries.push([key, value]);
+  });
+
+  for (const key of Object.keys(DATA)) delete DATA[key];
+  for (const [key, value] of orderedEntries) DATA[key] = value;
 })();

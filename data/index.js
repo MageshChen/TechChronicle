@@ -43,7 +43,9 @@ window.TECH_FILES = [
   "data/java27-examples.js",
   "data/catalog.js",
   "data/non-java-language-guides.js",
+  "data/non-java-depth-guides.js",
   "data/non-java-data-guides.js",
   "data/non-java-infrastructure-guides.js",
-  "data/non-java-ai-guides.js"
+  "data/non-java-ai-guides.js",
+  "data/non-java-spring-ecosystem-guides.js"
 ];

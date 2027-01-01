@@ -428,7 +428,7 @@ DATA.springBootGuide = {
         },
         {
           "title": "Expose health and metrics safely",
-          "notes": "Actuator provides operational endpoints such as health and metrics. Expose only the endpoints needed and secure management access for the deployment.",
+          "notes": "Actuator supplies production endpoints such as health, info, and metrics. Expose only the endpoints required by operators, and protect management access independently from public application routes.",
           "code": "management.endpoints.web.exposure.include=health,info,metrics\nmanagement.endpoint.health.probes.enabled=true"
         },
         {
@@ -441,6 +441,39 @@ DATA.springBootGuide = {
         "https://docs.spring.io/spring-boot/reference/testing/index.html",
         "https://docs.spring.io/spring-boot/reference/actuator/index.html",
         "https://docs.spring.io/spring-boot/reference/features/profiles.html"
+      ]
+    },
+    {
+      "version": "Observability and production operations",
+      "versionOrder": 4,
+      "date": "unknown",
+      "releaseMonth": "4 topics",
+      "changes": [
+        {
+          "title": "Separate liveness from readiness",
+          "notes": "Use liveness to report whether the process should be restarted and readiness to report whether it should receive traffic. Avoid making an external dependency failure automatically fail liveness.",
+          "code": "management:\n  endpoint:\n    health:\n      probes:\n        enabled: true"
+        },
+        {
+          "title": "Add a focused custom health indicator",
+          "notes": "A HealthIndicator contributes an operational check. Keep it bounded and avoid exposing credentials, internal hostnames, or sensitive dependency details in health responses.",
+          "code": "@Component\nclass CatalogHealthIndicator implements HealthIndicator {\n    @Override\n    public Health health() {\n        return catalog.ping()\n            ? Health.up().build()\n            : Health.down().build();\n    }\n}"
+        },
+        {
+          "title": "Record a business metric",
+          "notes": "Use Micrometer's injected registry for application metrics. Prefer bounded tag values; user IDs and other unbounded labels can create excessive time-series cardinality.",
+          "code": "@Service\nclass CheckoutService {\n    private final Counter completed;\n\n    CheckoutService(MeterRegistry registry) {\n        completed = registry.counter(\"checkout.completed\");\n    }\n\n    void recordSuccess() { completed.increment(); }\n}"
+        },
+        {
+          "title": "Trace outbound calls",
+          "notes": "Spring Boot can propagate tracing context through supported instrumented clients. Keep trace IDs in logs for correlation, but do not use them as authentication or authorization data.",
+          "code": "management:\n  tracing:\n    sampling:\n      probability: 0.1\nlogging:\n  pattern:\n    correlation: \"[%X{traceId:-},%X{spanId:-}]\""
+        }
+      ],
+      "sources": [
+        "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html",
+        "https://docs.spring.io/spring-boot/reference/actuator/metrics.html",
+        "https://docs.spring.io/spring-boot/reference/actuator/tracing.html"
       ]
     }
   ]
@@ -553,6 +586,40 @@ DATA.springGuide1 = {
         "https://docs.spring.io/spring-framework/reference/testing/mockmvc.html",
         "https://docs.spring.io/spring-framework/reference/web/webflux-webclient.html",
         "https://docs.spring.io/spring-framework/reference/web/webflux.html"
+      ]
+    },
+    {
+      "version": "AOP and application services",
+      "versionOrder": 4,
+      "date": "unknown",
+      "releaseMonth": "4 topics",
+      "changes": [
+        {
+          "title": "Apply an aspect to service methods",
+          "notes": "Spring AOP modularizes cross-cutting concerns such as timing or auditing. It uses proxy-based interception for eligible Spring-managed beans.",
+          "code": "@Aspect\n@Component\nclass ServiceTiming {\n    @Before(\"execution(* com.example.service..*(..))\")\n    void beforeServiceCall() {\n        log.debug(\"Service method started\");\n    }\n}"
+        },
+        {
+          "title": "Use around advice deliberately",
+          "notes": "Around advice controls whether and when the target runs. Always proceed when the advice is observational, and preserve the target result and exceptions.",
+          "code": "@Around(\"execution(* com.example.service..*(..))\")\nObject measure(ProceedingJoinPoint call) throws Throwable {\n    long started = System.nanoTime();\n    try {\n        return call.proceed();\n    } finally {\n        metrics.record(System.nanoTime() - started);\n    }\n}"
+        },
+        {
+          "title": "Understand proxy boundaries",
+          "notes": "In the default proxy mode, self-invocation bypasses advice because the call does not pass through the proxy. Move advised behavior to another bean or redesign the boundary instead of relying on self-calls.",
+          "code": "@Service\nclass ImportService {\n    public void importAll() {\n        // Calls on this instance do not cross the Spring proxy.\n        importOne();\n    }\n\n    @Transactional\n    public void importOne() { /* persist one item */ }\n}"
+        },
+        {
+          "title": "Publish and consume application events",
+          "notes": "Application events decouple in-process components. Use transactional event listeners when a listener must run after a transaction commits; use durable messaging for delivery across process failures.",
+          "code": "@Component\nclass OrderEvents {\n    private final ApplicationEventPublisher events;\n\n    OrderEvents(ApplicationEventPublisher events) {\n        this.events = events;\n    }\n\n    void placed(Order order) {\n        events.publishEvent(new OrderPlaced(order.id()));\n    }\n}\n\nrecord OrderPlaced(UUID orderId) {}"
+        }
+      ],
+      "sources": [
+        "https://docs.spring.io/spring-framework/reference/core/aop.html",
+        "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/pointcuts.html",
+        "https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html",
+        "https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html"
       ]
     }
   ]

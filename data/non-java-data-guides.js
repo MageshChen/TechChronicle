@@ -246,4 +246,65 @@
       sources: ["https://kafka.apache.org/documentation/#connect", "https://kafka.apache.org/documentation/#security", "https://kafka.apache.org/documentation/#basic_ops"]
     }
   ]);
+
+  const databaseSections = [
+    ["postgresql", "postgresqlGuide"],
+    ["mysql", "mysqlGuide"],
+    ["mongodb", "mongodbGuide"],
+    ["redis", "redisGuide"],
+    ["jpa", "jpaGuide1"]
+  ];
+  const databaseRootKeys = new Set(databaseSections.map(([rootKey]) => rootKey));
+  const databaseGuideKeys = new Set(databaseSections.map(([, guideKey]) => guideKey));
+  const databaseChildren = [];
+
+  if (DATA.db) throw new Error("The DB portfolio key is already in use.");
+  for (const [rootKey, guideKey] of databaseSections) {
+    const history = DATA[rootKey];
+    const databaseGuide = DATA[guideKey];
+    if (!history || !databaseGuide) {
+      throw new Error(`Missing database history or guide data for ${rootKey}.`);
+    }
+    history.kind = "guide";
+    history.sectionFor = "DB";
+    history.name = `${history.name} release history`;
+    history.sectionTitle = history.name;
+    history.itemLabel = "changes";
+    databaseGuide.sectionFor = "DB";
+    databaseChildren.push([`${rootKey}History`, history], [guideKey, databaseGuide]);
+  }
+
+  const databasePortfolio = {
+    name: "DB",
+    releases: [{
+      version: "Database portfolio",
+      versionOrder: 1,
+      date: "unknown",
+      releaseMonth: "overview",
+      lts: false,
+      changes: [{
+        title: "Browse database and ORM sections",
+        notes: "This section groups database engines and the JPA / Hibernate persistence stack. Each project keeps its own sourced release history and practical guide; Apache Kafka remains separate as an event-streaming platform.",
+        code: "",
+        type: "overview"
+      }],
+      sources: []
+    }]
+  };
+
+  const entries = Object.entries(DATA);
+  const firstDatabaseIndex = entries.findIndex(([key]) => databaseRootKeys.has(key));
+  if (firstDatabaseIndex < 0) throw new Error("No database histories were registered.");
+
+  const consumedKeys = new Set([...databaseRootKeys, ...databaseGuideKeys]);
+  const orderedEntries = [];
+  entries.forEach(([key, value], index) => {
+    if (index === firstDatabaseIndex) {
+      orderedEntries.push(["db", databasePortfolio], ...databaseChildren);
+    }
+    if (!consumedKeys.has(key)) orderedEntries.push([key, value]);
+  });
+
+  for (const key of Object.keys(DATA)) delete DATA[key];
+  for (const [key, value] of orderedEntries) DATA[key] = value;
 })();
