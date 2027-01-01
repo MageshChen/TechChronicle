@@ -1,6 +1,7 @@
 window.TECH_FILES = [
   "data/java.js",
   "data/javapatterns.js",
+  "data/javagc.js",
   "data/python.js",
   "data/react.js",
   "data/angular.js",
