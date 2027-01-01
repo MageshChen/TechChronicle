@@ -1,10 +1,11 @@
 window.TECH_FILES = [
   "data/java.js",
-  "data/javapatterns.js",
+  "data/javapatterns.js?v=23",
   "data/javagc.js",
   "data/javacollections.js",
   "data/javaconcurrency.js",
   "data/javajvm.js",
+  "data/java-guides.js",
   "data/python.js",
   "data/react.js",
   "data/angular.js",
