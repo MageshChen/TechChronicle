@@ -166,3 +166,69 @@ DATA["springframework"] = {
     }
   ]
 };
+
+DATA.springGuide1 = {
+  "name": "Spring Framework guide",
+  "kind": "guide",
+  "sectionFor": "Spring Framework",
+  "sectionTitle": "Spring Framework guide",
+  "itemLabel": "topics",
+  "releases": [
+    {
+      "version": "Container and wiring",
+      "versionOrder": 1,
+      "date": "unknown",
+      "releaseMonth": "3 topics",
+      "changes": [
+        {
+          "title": "IoC and dependency injection",
+          "notes": "The container creates and wires beans. Constructor injection makes required dependencies explicit.",
+          "code": "interface Greeting { String text(); }\n@org.springframework.stereotype.Service\nclass HelloGreeting implements Greeting {\n    public String text() { return \"Hello\"; }\n}\n@org.springframework.stereotype.Service\nclass Welcome {\n    private final Greeting greeting;\n    Welcome(Greeting greeting) { this.greeting = greeting; }\n}",
+          "type": "topic"
+        },
+        {
+          "title": "Bean lifecycle",
+          "notes": "The container instantiates and configures a bean, runs initialization callbacks, and may invoke destruction callbacks when its scope ends.",
+          "code": "class ReportCache {\n    @jakarta.annotation.PostConstruct\n    void initialize() { System.out.println(\"Initialize cache\"); }\n    @jakarta.annotation.PreDestroy\n    void close() { System.out.println(\"Release resources\"); }\n}",
+          "type": "topic"
+        },
+        {
+          "title": "Scopes",
+          "notes": "Singleton is one bean instance per container and bean definition by default. Prototype creates a new instance when requested.",
+          "code": "@org.springframework.context.annotation.Bean\n@org.springframework.context.annotation.Scope(\"prototype\")\nTask task() { return new Task(); }\nclass Task {}",
+          "type": "topic"
+        }
+      ],
+      "sources": [
+        "https://docs.spring.io/spring-framework/reference/core/beans.html",
+        "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+        "https://docs.spring.io/spring-framework/reference/core/aop.html"
+      ]
+    },
+    {
+      "version": "Application services",
+      "versionOrder": 2,
+      "date": "unknown",
+      "releaseMonth": "2 topics",
+      "changes": [
+        {
+          "title": "AOP",
+          "notes": "Spring AOP applies cross-cutting behavior through proxies around eligible method calls.",
+          "code": "@org.aspectj.lang.annotation.Aspect\n@org.springframework.stereotype.Component\nclass Timing {\n    @org.aspectj.lang.annotation.Before(\"execution(* example.service..*(..))\")\n    public void before() { System.out.println(\"Service call\"); }\n}\n// Requires Spring AOP configuration and a matching package.",
+          "type": "topic"
+        },
+        {
+          "title": "Transactions",
+          "notes": "A transactional boundary groups database work. In default proxy mode, calls must pass through the proxy for advice to apply.",
+          "code": "@org.springframework.stereotype.Service\nclass TransferService {\n    @org.springframework.transaction.annotation.Transactional\n    public void transfer() {\n        // Update both balances through a repository.\n    }\n}\n// Requires a configured transaction manager.",
+          "type": "topic"
+        }
+      ],
+      "sources": [
+        "https://docs.spring.io/spring-framework/reference/core/beans.html",
+        "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+        "https://docs.spring.io/spring-framework/reference/core/aop.html"
+      ]
+    }
+  ]
+};

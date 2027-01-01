@@ -9,7 +9,7 @@
 </style>
 <header><h1>Technology release history</h1><div>Browse releases, search changes, and compare versions locally.</div></header>
 <main>
-<section class="controls"><div><label for="tech">Technology</label><select id="tech"></select></div><div id="java-section-control" hidden><label for="java-section">Java section</label><select id="java-section"></select></div><div><label for="query">Search changes</label><input id="query" placeholder="Try thread, records, or a version"></div><div><label for="order">Order</label><select id="order"><option value="old">Oldest first</option><option value="new">Newest first</option></select></div></section>
+<section class="controls"><div><label for="tech">Technology</label><select id="tech"></select></div><div id="tech-section-control" hidden><label for="tech-section" id="tech-section-label">Section</label><select id="tech-section"></select></div><div><label for="query">Search changes</label><input id="query" placeholder="Try thread, records, or a version"></div><div><label for="order">Order</label><select id="order"><option value="old">Oldest first</option><option value="new">Newest first</option></select></div></section>
 <details id="compare-panel" class="compare-panel"><summary>Compare versions</summary><div id="compare-content" hidden><div class="compare"><div><label for="left">First version</label><select id="left"></select></div><div><label for="right">Second version</label><select id="right"></select></div></div><div id="comparison" class="compare" aria-live="polite"></div></div></details>
 <h2 id="timeline-title">Release timeline</h2>
 <div class="timeline-actions"><button id="expand-all" type="button">Expand all</button><button id="collapse-all" type="button">Collapse all</button></div>
@@ -80,13 +80,21 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const data=Object.values(window.DATA||{});
 function option(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
-const javaIndex=data.findIndex(d=>d.name==='Java'&&!d.kind);
-const javaGuides=data.map((d,i)=>({d,i})).filter(({d})=>['patterns','guide'].includes(d.kind)&&d.name.startsWith('Java '));
-const nestedIndexes=new Set(javaGuides.map(({i})=>i));
+// Group guides under their parent technology (Java legacy prefix, or explicit sectionFor).
+const parents=data.map((d,i)=>({d,i})).filter(({d})=>!d.kind);
+const guidesByParent=new Map();
+data.forEach((d,i)=>{
+  if(!['patterns','guide'].includes(d.kind))return;
+  let parentIndex=-1;
+  if(d.sectionFor)parentIndex=data.findIndex(p=>!p.kind&&p.name===d.sectionFor);
+  else if(d.name.startsWith('Java '))parentIndex=data.findIndex(p=>!p.kind&&p.name==='Java');
+  if(parentIndex<0)return;
+  if(!guidesByParent.has(parentIndex))guidesByParent.set(parentIndex,[]);
+  guidesByParent.get(parentIndex).push({d,i});
+});
+const nestedIndexes=new Set([...guidesByParent.values()].flat().map(({i})=>i));
 data.forEach((d,i)=>{if(!nestedIndexes.has(i))option($('tech'),i,d.name)});
-if(javaIndex>=0)option($('java-section'),javaIndex,'Release history');
-javaGuides.forEach(({d,i})=>option($('java-section'),i,d.name.slice(5)));
-function currentData(){const i=Number($('tech').value);return data[i===javaIndex?Number($('java-section').value):i]}
+function currentData(){const i=Number($('tech').value);const sub=$('tech-section').hidden?i:Number($('tech-section').value);return data[sub]||data[i]}
 function releases(){return currentData()?.releases||[]}
 function normalize(value){return String(value??'').toLowerCase().replace(/\s+/g,' ').trim()}
 function searchTerms(q){return /^(thread|threads|threading|multithreading|concurrency|concurrent)$/.test(q)?['thread','concurrency','concurrent','synchroniz','executor','fork/join','scoped values']:[q]}
@@ -130,11 +138,11 @@ function fillCompareLists(preserve=false){
    }
  }
 }
-function selectTech(){$('java-section-control').hidden=Number($('tech').value)!==javaIndex;const selected=currentData();const patterns=['patterns','guide'].includes(selected?.kind);$('timeline-title').textContent=selected?.sectionTitle||(patterns?'Design patterns':'Release timeline');$('compare-panel').hidden=patterns;if(patterns)$('compare-panel').open=false;fillCompareLists();compare();render()}
+function selectTech(){const topIndex=Number($('tech').value);const parent=guidesByParent.get(topIndex);const hasSections=parent&&parent.length>0;$('tech-section-control').hidden=!hasSections;if(hasSections){const select=$('tech-section');select.replaceChildren();option(select,topIndex,'Release history');parent.forEach(({d,i})=>option(select,i,d.name.replace(/^Java /,'')));}$('tech-section-label').textContent=(data[topIndex]?.name||'Technology')+' section';const selected=currentData();const patterns=['patterns','guide'].includes(selected?.kind);$('timeline-title').textContent=selected?.sectionTitle||(patterns?'Design patterns':'Release timeline');$('compare-panel').hidden=patterns;if(patterns)$('compare-panel').open=false;fillCompareLists();compare();render()}
 $('compare-panel').ontoggle=()=>{const open=$('compare-panel').open;$('compare-content').hidden=!open;if(open)compare();else $('comparison').replaceChildren()};
 $('expand-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=true);
 $('collapse-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=false);
-$('tech').onchange=selectTech;$('java-section').onchange=selectTech;$('query').oninput=render;$('order').onchange=()=>{fillCompareLists(true);compare();render()};$('left').onchange=compare;$('right').onchange=compare;selectTech();
+$('tech').onchange=selectTech;$('tech-section').onchange=selectTech;$('query').oninput=render;$('order').onchange=()=>{fillCompareLists(true);compare();render()};$('left').onchange=compare;$('right').onchange=compare;selectTech();
 
 }
 startViewer();

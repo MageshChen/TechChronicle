@@ -76,3 +76,79 @@ DATA["jpa"] = {
     }
   ]
 };
+
+DATA.jpaGuide1 = {
+  "name": "JPA & Hibernate guide",
+  "kind": "guide",
+  "sectionFor": "JPA / Hibernate ORM",
+  "sectionTitle": "JPA and Hibernate guide",
+  "itemLabel": "topics",
+  "releases": [
+    {
+      "version": "Mapping and lifecycle",
+      "versionOrder": 1,
+      "date": "unknown",
+      "releaseMonth": "3 topics",
+      "changes": [
+        {
+          "title": "Entities and identifiers",
+          "notes": "An entity has persistent identity. Jakarta Persistence defines the API; Hibernate ORM is an implementation.",
+          "code": "import jakarta.persistence.*;\n\n@Entity\nclass Author {\n    @Id @GeneratedValue\n    private Long id;\n    private String name;\n    protected Author() {}\n    Author(String name) { this.name = name; }\n}",
+          "type": "topic"
+        },
+        {
+          "title": "Entity lifecycle",
+          "notes": "A new entity can become managed through persist. A managed entity is tracked by the persistence context; detached entities are outside it.",
+          "code": "// Inside an active transaction with an EntityManager em\nAuthor author = new Author(\"Ada\");\nem.persist(author);\nem.flush();\nem.detach(author);",
+          "type": "topic"
+        },
+        {
+          "title": "Relationships",
+          "notes": "Map associations with cardinality annotations. In a bidirectional one-to-many relationship, mappedBy identifies the owning side's field.",
+          "code": "@Entity\nclass Book {\n    protected Book() {}\n    @Id @GeneratedValue Long id;\n    @ManyToOne(fetch = FetchType.LAZY) Author author;\n}\n@Entity\nclass Author {\n    protected Author() {}\n    @Id @GeneratedValue Long id;\n    @OneToMany(mappedBy = \"author\")\n    java.util.List<Book> books = new java.util.ArrayList<>();\n}\n// Illustrative mapping; place public entities in their own files.",
+          "type": "topic"
+        }
+      ],
+      "sources": [
+        "https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html",
+        "https://docs.hibernate.org/orm/7.1/userguide/html_single/"
+      ]
+    },
+    {
+      "version": "Queries and performance",
+      "versionOrder": 2,
+      "date": "unknown",
+      "releaseMonth": "4 topics",
+      "changes": [
+        {
+          "title": "JPQL",
+          "notes": "JPQL queries entity names and fields. Bind parameters with setParameter.",
+          "code": "var authors = em.createQuery(\n    \"select a from Author a where a.name = :name\", Author.class)\n    .setParameter(\"name\", \"Ada\")\n    .getResultList();",
+          "type": "topic"
+        },
+        {
+          "title": "Fetching and N+1",
+          "notes": "Accessing associations for many entities can cause additional queries. A fetch join can load a needed association with the query.",
+          "code": "var books = em.createQuery(\n    \"select b from Book b join fetch b.author\", Book.class)\n    .getResultList();",
+          "type": "topic"
+        },
+        {
+          "title": "Transactions and versioning",
+          "notes": "A version field supports optimistic locking when concurrent updates conflict.",
+          "code": "@Entity\nclass Product {\n    @Id @GeneratedValue Long id;\n    @Version long version;\n    String name;\n}",
+          "type": "topic"
+        },
+        {
+          "title": "Caching",
+          "notes": "The persistence context maintains managed instances. An optional second-level cache can share cached state across contexts, subject to provider configuration.",
+          "code": "// Within the same persistence context\nAuthor first = em.find(Author.class, id);\nAuthor again = em.find(Author.class, id);\nSystem.out.println(first == again); // true for the managed identity",
+          "type": "topic"
+        }
+      ],
+      "sources": [
+        "https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html",
+        "https://docs.hibernate.org/orm/7.1/userguide/html_single/"
+      ]
+    }
+  ]
+};
