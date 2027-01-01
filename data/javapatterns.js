@@ -7,7 +7,7 @@ DATA.javaPatterns = {
       "version": "Creational",
       "versionOrder": 1,
       "date": "unknown",
-      "releaseMonth": "4 patterns",
+      "releaseMonth": "5 patterns",
       "changes": [
         {
           "title": "Singleton",
@@ -32,6 +32,12 @@ DATA.javaPatterns = {
           "type": "creational",
           "notes": "Create new objects by copying an existing object. Use when a template has many fields. Trade-off: mutable fields may need deep copies.",
           "code": "class Document {\n    String title;\n    Document(String title) { this.title = title; }\n    Document(Document other) { this.title = other.title; }\n}\nDocument original = new Document(\"Draft\");\nDocument copy = new Document(original);"
+        },
+        {
+          "title": "Abstract Factory",
+          "notes": "Create families of related products through a common factory interface. Use when products must be compatible. Trade-off: adding a product type changes every factory.",
+          "code": "interface Button { String draw(); }\ninterface Menu { String draw(); }\ninterface WidgetFactory {\n    Button button();\n    Menu menu();\n}\nclass LightWidgets implements WidgetFactory {\n    public Button button() { return () -> \"Light button\"; }\n    public Menu menu() { return () -> \"Light menu\"; }\n}\nWidgetFactory factory = new LightWidgets();\nSystem.out.println(factory.button().draw());",
+          "type": "creational"
         }
       ]
     },
@@ -39,7 +45,7 @@ DATA.javaPatterns = {
       "version": "Structural",
       "versionOrder": 2,
       "date": "unknown",
-      "releaseMonth": "4 patterns",
+      "releaseMonth": "7 patterns",
       "changes": [
         {
           "title": "Adapter",
@@ -64,6 +70,24 @@ DATA.javaPatterns = {
           "type": "structural",
           "notes": "Provide a stand-in that controls access to an object. Use for deferred creation or caching. Trade-off: indirection can obscure cost.",
           "code": "interface Report { String read(); }\nclass DetailedReport implements Report {\n    public String read() { return \"Monthly totals\"; }\n}\nclass LazyReport implements Report {\n    private Report real;\n    public String read() {\n        if (real == null) real = new DetailedReport();\n        return real.read();\n    }\n}"
+        },
+        {
+          "title": "Bridge",
+          "notes": "Separate an abstraction from its implementation so each can vary independently. Use for multiple dimensions of variation. Trade-off: more interfaces and wiring.",
+          "code": "interface Renderer { String drawCircle(double radius); }\nclass TextRenderer implements Renderer {\n    public String drawCircle(double r) { return \"Circle \" + r; }\n}\nclass Circle {\n    private final Renderer renderer;\n    Circle(Renderer renderer) { this.renderer = renderer; }\n    String draw(double r) { return renderer.drawCircle(r); }\n}",
+          "type": "structural"
+        },
+        {
+          "title": "Composite",
+          "notes": "Treat individual objects and groups uniformly through a shared interface. Use for tree structures. Trade-off: constraints on child types can be harder to express.",
+          "code": "interface Part { int price(); }\nrecord Item(int price) implements Part {}\nclass Bundle implements Part {\n    private final java.util.List<Part> parts = new java.util.ArrayList<>();\n    void add(Part part) { parts.add(part); }\n    public int price() { return parts.stream().mapToInt(Part::price).sum(); }\n}\nvar bundle = new Bundle();\nbundle.add(new Item(10));\nbundle.add(new Item(20));\nSystem.out.println(bundle.price()); // 30",
+          "type": "structural"
+        },
+        {
+          "title": "Flyweight",
+          "notes": "Share immutable intrinsic state among many objects and supply varying state externally. Use when repeated state dominates memory. Trade-off: sharing complicates ownership.",
+          "code": "record TileStyle(String color) {}\nclass Styles {\n    private final java.util.Map<String, TileStyle> cache = new java.util.HashMap<>();\n    TileStyle forColor(String color) {\n        return cache.computeIfAbsent(color, TileStyle::new);\n    }\n}\nrecord Tile(int x, int y, TileStyle style) {}\nvar styles = new Styles();\nvar a = new Tile(1, 2, styles.forColor(\"blue\"));\nvar b = new Tile(3, 4, styles.forColor(\"blue\"));",
+          "type": "structural"
         }
       ]
     },
@@ -71,7 +95,7 @@ DATA.javaPatterns = {
       "version": "Behavioral",
       "versionOrder": 3,
       "date": "unknown",
-      "releaseMonth": "4 patterns",
+      "releaseMonth": "11 patterns",
       "changes": [
         {
           "title": "Strategy",
@@ -96,6 +120,48 @@ DATA.javaPatterns = {
           "type": "behavioral",
           "notes": "Define an algorithm skeleton and let subclasses customize steps. Use for workflows with fixed order. Trade-off: inheritance tightly couples variants.",
           "code": "abstract class Recipe {\n    final void prepare() {\n        boilWater();\n        brew();\n        System.out.println(\"Serve\");\n    }\n    void boilWater() { System.out.println(\"Boil water\"); }\n    abstract void brew();\n}\nclass Tea extends Recipe {\n    void brew() { System.out.println(\"Steep tea\"); }\n}\nnew Tea().prepare();"
+        },
+        {
+          "title": "Chain of Responsibility",
+          "notes": "Pass a request through a sequence of handlers until one handles it. Use for configurable processing chains. Trade-off: a request may go unhandled.",
+          "code": "interface Handler { String handle(int amount); }\nclass SmallOrder implements Handler {\n    private final Handler next;\n    SmallOrder(Handler next) { this.next = next; }\n    public String handle(int amount) {\n        return amount < 100 ? \"Small\" : next.handle(amount);\n    }\n}\nHandler chain = new SmallOrder(amount -> \"Large\");\nSystem.out.println(chain.handle(40)); // Small",
+          "type": "behavioral"
+        },
+        {
+          "title": "Interpreter",
+          "notes": "Represent grammar rules as objects that evaluate expressions. Use for small languages. Trade-off: complex grammars can require many classes.",
+          "code": "interface Expr { int eval(); }\nrecord NumberExpr(int value) implements Expr {\n    public int eval() { return value; }\n}\nrecord Add(Expr left, Expr right) implements Expr {\n    public int eval() { return left.eval() + right.eval(); }\n}\nExpr expression = new Add(new NumberExpr(2), new NumberExpr(3));\nSystem.out.println(expression.eval()); // 5",
+          "type": "behavioral"
+        },
+        {
+          "title": "Iterator",
+          "notes": "Expose traversal independently of a collection's representation. Use to hide traversal details. Trade-off: mutation during iteration needs a defined policy.",
+          "code": "class Countdown implements Iterable<Integer> {\n    public java.util.Iterator<Integer> iterator() {\n        return new java.util.Iterator<>() {\n            int next = 3;\n            public boolean hasNext() { return next > 0; }\n            public Integer next() {\n                if (!hasNext()) throw new java.util.NoSuchElementException();\n                return next--;\n            }\n        };\n    }\n}\nfor (int n : new Countdown()) System.out.println(n);",
+          "type": "behavioral"
+        },
+        {
+          "title": "Mediator",
+          "notes": "Centralize interactions among collaborating objects. Use when peers would otherwise be tightly coupled. Trade-off: the mediator can become complex.",
+          "code": "class MeetingRoom {\n    void announce(String speaker, String message) {\n        System.out.println(speaker + \": \" + message);\n    }\n}\nrecord Participant(String name, MeetingRoom room) {\n    void say(String message) { room.announce(name, message); }\n}\nnew Participant(\"Ada\", new MeetingRoom()).say(\"Hello\");",
+          "type": "behavioral"
+        },
+        {
+          "title": "Memento",
+          "notes": "Capture a snapshot that can restore an object's state. Use for undo or checkpoints. Trade-off: snapshots consume memory.",
+          "code": "class Counter {\n    private int value;\n    record Snapshot(int value) {}\n    void increment() { value++; }\n    Snapshot save() { return new Snapshot(value); }\n    void restore(Snapshot snapshot) { value = snapshot.value(); }\n}\nvar counter = new Counter();\nvar saved = counter.save();\ncounter.increment();\ncounter.restore(saved);",
+          "type": "behavioral"
+        },
+        {
+          "title": "State",
+          "notes": "Delegate behavior to an object representing the current state. Use when transitions change behavior. Trade-off: simple state machines may need fewer abstractions.",
+          "code": "interface State { void next(Player player); }\nclass Playing implements State {\n    public void next(Player p) { p.state = new Paused(); }\n}\nclass Paused implements State {\n    public void next(Player p) { p.state = new Playing(); }\n}\nclass Player {\n    State state = new Paused();\n    void toggle() { state.next(this); }\n}",
+          "type": "behavioral"
+        },
+        {
+          "title": "Visitor",
+          "notes": "Move an operation into a visitor that handles each element type. Use when operations change more often than element types. Trade-off: adding an element type changes visitors.",
+          "code": "interface Element { void accept(Visitor visitor); }\ninterface Visitor {\n    void visit(Book book);\n    void visit(Pen pen);\n}\nrecord Book() implements Element {\n    public void accept(Visitor visitor) { visitor.visit(this); }\n}\nrecord Pen() implements Element {\n    public void accept(Visitor visitor) { visitor.visit(this); }\n}\nclass Printer implements Visitor {\n    public void visit(Book b) { System.out.println(\"Book\"); }\n    public void visit(Pen p) { System.out.println(\"Pen\"); }\n}",
+          "type": "behavioral"
         }
       ]
     }
