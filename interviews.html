@@ -130,7 +130,6 @@ p{margin:8px 0}
 <script src="data/interviews.js"></script>
 <script src="data/java-questions.js"></script>
 <script src="data/practice-questions.js"></script>
-<script src="data/live-interviews.js"></script>
 <script src="data/interview-articles.js"></script>
 <script>
 const groups=window.DATA?.interviews?.questionSets;
@@ -345,13 +344,20 @@ function renderInterviews(){
 }
 function questionsForTopic(){return state.topic==='all'?allQuestions:allQuestions.filter(question=>question.key===state.topic)}
 function nextQuestion(){const pool=questionsForTopic();if(!pool.length)return;state.index=(state.index+1)%pool.length;state.question=pool[state.index];state.answer='';state.revealed=false;render()}
+function randomQuestion(){
+ const pool=questionsForTopic();if(!pool.length)return;
+ let index=Math.floor(Math.random()*pool.length);
+ if(pool.length>1&&state.question&&pool[index].question===state.question.question)index=(index+1)%pool.length;
+ state.index=index;state.question=pool[index];state.answer='';state.revealed=false;render();
+}
 function renderMock(){
  const heading=el('h2','Mock interview'),intro=el('p','Answer in your own words, then reveal the sample answer to compare your approach. This static practice works without an AI connection.','muted');
  const label=el('label','Interview topic');label.htmlFor='mock-topic';
  const select=el('select');select.id='mock-topic';select.setAttribute('aria-label','Interview topic');
  const choices=[['all','All topics'],...groups.map(group=>[group.key,group.name])];choices.forEach(([key,name])=>{const option=el('option',name);option.value=key;select.append(option)});select.value=state.topic;
  select.onchange=()=>{state.topic=select.value;state.index=-1;state.question=null;state.answer='';state.revealed=false;syncUrl();render()};
- const actions=el('div',undefined,'mock-actions'),next=el('button',state.question?'Next question':'Ask me a question','primary');next.type='button';next.onclick=nextQuestion;actions.append(next);
+ const actions=el('div',undefined,'mock-actions'),random=el('button','Random question'),next=el('button',state.question?'Next question':'Ask me a question','primary');
+ random.type='button';random.onclick=randomQuestion;next.type='button';next.onclick=nextQuestion;actions.append(random,next);
  const setup=el('div',undefined,'card');setup.append(label,select,actions);
  view.append(heading,intro,setup);
  if(!state.question)return;
@@ -360,7 +366,11 @@ function renderMock(){
  const textarea=el('textarea');textarea.id='candidate-answer';textarea.rows=6;textarea.placeholder='Type your answer before revealing the sample.';textarea.value=state.answer;textarea.oninput=()=>{state.answer=textarea.value};
  const reveal=el('button',state.revealed?'Hide sample answer':'Reveal sample answer');reveal.type='button';reveal.onclick=()=>{state.revealed=!state.revealed;render()};
  prompt.append(topic,question,answerLabel,textarea,reveal);
- if(state.revealed){prompt.append(el('h3','Sample answer','answer'),el('p',state.question.answer||'No sample answer is available.'));const source=sourceLink(state.question);if(source)prompt.append(source)}
+ if(state.revealed){
+  prompt.append(el('h3','Sample answer','answer'),el('p',state.question.answer||'No sample answer is available.'));const source=sourceLink(state.question);if(source)prompt.append(source);
+  const reviewActions=el('div',undefined,'mock-actions'),save=el('button',state.reviews[questionId(state.question)]?'In revision':'Add to revision');
+  save.type='button';save.disabled=Boolean(state.reviews[questionId(state.question)]);save.onclick=()=>addToReview(state.question);reviewActions.append(save);prompt.append(reviewActions);
+ }
  view.append(prompt);progressNotice();
 }
 function renderLearn(){
@@ -510,6 +520,18 @@ const liveSearchCache=new Map();
 const liveSearchMaxAge=5*60*1000;
 const liveSearchSlots={learn:{seq:0,timer:null,key:'',loading:false,items:[],error:'',fetchedAt:0,snapshot:false,snapshotAt:'',redraw:null},interviews:{seq:0,timer:null,key:'',loading:false,items:[],error:'',fetchedAt:0,snapshot:false,snapshotAt:'',redraw:null}};
 function liveSnapshot(){const snapshot=window.DATA&&window.DATA.liveInterviews;return snapshot&&snapshot.topics?snapshot:null}
+let liveSnapshotPromise=null;
+function ensureLiveSnapshot(){
+ if(liveSnapshot())return Promise.resolve(liveSnapshot());
+ if(liveSnapshotPromise)return liveSnapshotPromise;
+ liveSnapshotPromise=new Promise(resolve=>{
+  const script=document.createElement('script');script.src='data/live-interviews.js';script.async=true;
+  script.onload=()=>resolve(liveSnapshot());
+  script.onerror=()=>{liveSnapshotPromise=null;resolve(null)};
+  document.head.append(script);
+ });
+ return liveSnapshotPromise;
+}
 function snapshotSearchItems(topicKey,query){
  const snapshot=liveSnapshot();if(!snapshot)return{items:[],generatedAt:''};
  const topicKeys=topicKey==='all'||!snapshot.topics||!snapshot.topics[topicKey]?Object.keys(snapshot.topics||{}):[topicKey];
@@ -556,6 +578,8 @@ function ensureLiveSearch(slotName,topicKey,query,box,redraw,delay){
    liveSearchCache.set(key,{items:items,fetchedAt:fetchedAt,snapshot:false,snapshotAt:''});
    slot.loading=false;slot.items=items;slot.error='';slot.fetchedAt=fetchedAt;slot.snapshot=false;slot.snapshotAt='';
   }catch(error){
+   if(seq!==slot.seq)return;
+   if(!liveSnapshot())await ensureLiveSnapshot();
    if(seq!==slot.seq)return;
    const fallback=snapshotSearchItems(topicKey,q);
    if(fallback.items.length){
@@ -616,7 +640,12 @@ async function loadLive(topicKey,force){
  const settle=promise=>promise.then(items=>({items:items,error:''}),error=>({items:[],error:error&&error.message?error.message:String(error)}));
  const [so,gh,hn]=await Promise.all([settle(fetchStackOverflow(topic)),settle(fetchGitHub(topic)),settle(fetchHackerNews(topic))]);
  if(live.topic!==topic.key)return;
- const snapshot=liveSnapshotForTopic(topic.key);
+ let snapshot=null;
+ if(so.error||gh.error||hn.error){
+  await ensureLiveSnapshot();
+  if(live.topic!==topic.key)return;
+  snapshot=liveSnapshotForTopic(topic.key);
+ }
  let usedSnapshot=false;
  const sources=[{label:'Stack Overflow questions',...so},{label:'GitHub repositories',...gh},{label:'Hacker News discussions',...hn}].map(source=>{
    if(!source.error||!snapshot)return source;
@@ -627,6 +656,7 @@ async function loadLive(topicKey,force){
  live.sources=sources;live.loading=false;live.fetchedAt=Date.now();live.usedSnapshot=usedSnapshot;live.snapshotAt=usedSnapshot&&snapshot?(Date.parse(snapshot.generatedAt)||Date.now()):0;
  live.cache[topic.key]={sources:live.sources,fetchedAt:live.fetchedAt,usedSnapshot:live.usedSnapshot,snapshotAt:live.snapshotAt};
  if(state.mode==='live')render();
+ if(!snapshot)ensureLiveSnapshot().then(loaded=>{if(loaded&&state.mode==='live'&&live.topic===topic.key)render()});
 }
 function renderLive(){
  const heading=el('h2','Live interview questions');
@@ -686,7 +716,14 @@ function renderArticles(){
   count.textContent=total+' article link'+(total===1?'':'s');list.replaceChildren();
   if(!total){
    const topic=key==='all'?null:topics[key];
-   list.append(el('p',topic&&topic.error?'Could not load: '+topic.error:'No recent interview-question articles found for the last '+(data.windowDays||30)+' days. The daily workflow will refresh this list.','muted'));return;
+   list.append(el('p',topic&&topic.error?'Could not load: '+topic.error:'No recent interview-question articles found for the last '+(data.windowDays||30)+' days. The daily workflow will refresh this list.','muted'));
+   const actions=el('div',undefined,'path-actions'),searchTopics=key==='all'?Object.values(topics):[topic];
+   searchTopics.filter(Boolean).forEach(item=>{
+    if(key==='all'&&(item.items||[]).length)return;
+    const button=el('button','Search recent '+item.name+' articles');button.type='button';button.onclick=()=>searchWeb(item.name+' recent',true);actions.append(button);
+   });
+   if(actions.children.length)list.append(actions);
+   return;
   }
   entries.forEach(([topicKey,topic])=>{
    const items=topic.items||[];if(!items.length)return;
