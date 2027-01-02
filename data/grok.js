@@ -191,6 +191,25 @@ DATA.grok = {
         "https://spacexsi.com/news/grok-4-1"
       ],
       "versionOrder": 9
+    },
+    {
+      "version": "Grok 5 Beta",
+      "date": "2026-12-31",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Launch Grok 5 for coding and engineering",
+          "notes": "xAI introduced Grok 5 in beta as a frontier model for coding, engineering, and knowledge work; the announcement includes benchmark results and beta access.",
+          "type": "preview",
+          "code": "",
+          "topics": ["coding", "engineering", "beta"]
+        }
+      ],
+      "sources": [
+        "https://x.ai/news/grok-5"
+      ],
+      "versionOrder": 10
     }
   ]
 };

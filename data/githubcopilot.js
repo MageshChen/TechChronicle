@@ -43,6 +43,25 @@ DATA["githubcopilot"] = {
       "sources": [
         "https://github.blog/changelog/2024-12-18-announcing-github-copilot-free/"
       ]
+    },
+    {
+      "version": "2026 JetBrains update",
+      "versionOrder": 3,
+      "date": "2026-12-24",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Add scheduled automations and MCP elicitation in JetBrains",
+          "notes": "Copilot for JetBrains added cron scheduling and stopping active automation runs in preview, inline-chat handoff, remote session creation, and MCP elicitation support.",
+          "code": "",
+          "type": "added",
+          "topics": ["automations", "MCP", "JetBrains"]
+        }
+      ],
+      "sources": [
+        "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/"
+      ]
     }
   ]
 };

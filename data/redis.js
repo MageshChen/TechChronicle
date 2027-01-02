@@ -361,6 +361,25 @@ DATA.redis = {
       "sources": [
         "https://redis.io/blog/redis-8-ga/"
       ]
+    },
+    {
+      "version": "8.12.2",
+      "versionOrder": 16,
+      "date": "2026-12-08",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Security fixes across ACL, Sentinel, and scripting",
+          "notes": "This security release fixes cross-user Lua debugger access, unsafe Sentinel configuration writing, authorization-state handling, and a crash from deeply nested Vector Set query JSON.",
+          "code": "",
+          "type": "fixed",
+          "topics": ["security", "ACL", "Sentinel", "Lua"]
+        }
+      ],
+      "sources": [
+        "https://github.com/redis/redis/releases/tag/8.12.2"
+      ]
     }
   ]
 };

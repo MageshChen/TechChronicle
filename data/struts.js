@@ -64,6 +64,25 @@ DATA["struts"] = {
       "sources": [
         "https://struts.apache.org/announce.html"
       ]
+    },
+    {
+      "version": "7.5.1",
+      "versionOrder": 4,
+      "date": "2026-11-25",
+      "releaseMonth": "2026-11",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Preserve padded request parameters",
+          "notes": "String action properties now retain request parameter whitespace instead of being trimmed, fixing data loss for values where leading or trailing spaces are meaningful.",
+          "code": "",
+          "type": "fixed",
+          "topics": ["request parameters", "ParametersInterceptor"]
+        }
+      ],
+      "sources": [
+        "https://github.com/apache/struts/releases/tag/STRUTS_7_5_1"
+      ]
     }
   ]
 };

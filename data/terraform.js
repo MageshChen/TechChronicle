@@ -73,6 +73,25 @@ DATA["terraform"] = {
       "sources": [
         "https://developer.hashicorp.com/terraform/language/expressions/custom-conditions"
       ]
+    },
+    {
+      "version": "1.17.3",
+      "versionOrder": 4,
+      "date": "2026-12-02",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Update build dependencies",
+          "notes": "Terraform 1.17.3 is a patch release that updates dependencies and the Go compiler used to build the CLI to Go 1.26.11.",
+          "code": "",
+          "type": "changed",
+          "topics": ["maintenance", "Go toolchain"]
+        }
+      ],
+      "sources": [
+        "https://github.com/hashicorp/terraform/releases/tag/v1.17.3"
+      ]
     }
   ]
 };

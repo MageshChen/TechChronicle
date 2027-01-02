@@ -85,6 +85,25 @@ DATA["mistral"] = {
         "https://mistral.ai/news/mistral-3/"
       ],
       "versionOrder": 4
+    },
+    {
+      "version": "Mistral 5 Nano and Flash",
+      "versionOrder": 5,
+      "date": "2026-12-17",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Preview open-weight Nano and Flash models",
+          "notes": "Mistral introduced the Mistral 5 Nano and Flash open-weight models in preview, developed with NVIDIA; Nano targets efficient single-GPU deployment while Flash targets stronger performance at lower active-parameter cost.",
+          "code": "",
+          "type": "preview",
+          "topics": ["open weights", "efficient inference", "NVIDIA"]
+        }
+      ],
+      "sources": [
+        "https://mistral.ai/news/mistral-5/"
+      ]
     }
   ]
 };

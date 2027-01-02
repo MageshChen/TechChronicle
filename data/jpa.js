@@ -73,6 +73,26 @@ DATA["jpa"] = {
       "sources": [
         "https://hibernate.org/orm/releases/6.6/"
       ]
+    },
+    {
+      "version": "Hibernate 7.4.18.Final",
+      "versionOrder": 4,
+      "date": "2026-12-07",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Improve association limits and fetch joins",
+          "notes": "The current stable 7.4 series includes improvements to limits with fetch joins, auditing, temporal mappings, hbm.xml transformation, and CacheMode.REFRESH_SESSION.",
+          "code": "",
+          "type": "changed",
+          "topics": ["fetch joins", "auditing", "mapping"]
+        }
+      ],
+      "sources": [
+        "https://hibernate.org/orm/releases/",
+        "https://hibernate.org/orm/releases/7.4/"
+      ]
     }
   ]
 };

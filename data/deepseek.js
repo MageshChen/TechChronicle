@@ -64,6 +64,32 @@ DATA["deepseek"] = {
       "sources": [
         "https://api-docs.deepseek.com/news/news250120/"
       ]
+    },
+    {
+      "version": "V4.1 Flash 1214",
+      "versionOrder": 4,
+      "date": "2026-12-14",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Improve agentic coding and computer use",
+          "notes": "The V4.1 Flash update improves terminal, research, and computer-use tasks, and adds parallel tool-call behavior to reduce end-to-end wait time.",
+          "code": "",
+          "type": "changed",
+          "topics": ["tool calling", "computer use", "coding"]
+        },
+        {
+          "title": "Add image search to the Search API",
+          "notes": "The Search API now supports text-to-image and similar-image searches, with optional text descriptions and image-region selection.",
+          "code": "",
+          "type": "added",
+          "topics": ["Search API", "image search"]
+        }
+      ],
+      "sources": [
+        "https://api-docs.deepseek.com/updates/"
+      ]
     }
   ]
 };

@@ -64,6 +64,33 @@ DATA["jenkins"] = {
       "sources": [
         "https://www.jenkins.io/doc/upgrade-guide/2.479/"
       ]
+    },
+    {
+      "version": "2.596",
+      "versionOrder": 4,
+      "date": "2026-12-22",
+      "releaseMonth": "2026-12",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Enable experimental Job UI by default",
+          "notes": "Jenkins 2.596 enables the experimental Job UI by default and includes mobile usability improvements; check plugin and rollout compatibility before upgrading.",
+          "code": "",
+          "type": "added",
+          "topics": ["Job UI", "mobile"]
+        },
+        {
+          "title": "Improve build and plugin views",
+          "notes": "The release adds build annotations to the new job and build pages and improves installed-plugin page performance.",
+          "code": "",
+          "type": "changed",
+          "topics": ["build annotations", "plugin performance"]
+        }
+      ],
+      "sources": [
+        "https://www.jenkins.io/changelog/2.596/",
+        "https://github.com/jenkinsci/jenkins/releases/tag/jenkins-2.596"
+      ]
     }
   ]
 };

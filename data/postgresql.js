@@ -322,6 +322,46 @@ DATA.postgresql = {
       "sources": [
         "https://www.postgresql.org/docs/18/release-18.html"
       ]
+    },
+    {
+      "version": "19",
+      "versionOrder": 12,
+      "date": "2026-11-19",
+      "releaseMonth": "2026-11",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Reorganize tables with REPACK",
+          "notes": "The new REPACK command reclaims space and reorganizes table contents; its CONCURRENTLY form allows reads and writes during the operation.",
+          "code": "REPACK (CONCURRENTLY) events;",
+          "type": "added",
+          "topics": ["REPACK", "table maintenance"]
+        },
+        {
+          "title": "Improve planner and I/O performance",
+          "notes": "PostgreSQL 19 includes faster foreign-key checks, planner and execution improvements, and automatic scaling of I/O worker processes.",
+          "code": "",
+          "type": "changed",
+          "topics": ["query planning", "I/O"]
+        },
+        {
+          "title": "Replicate sequence values",
+          "notes": "Logical replication can now replicate sequence values, simplifying some replicated application designs.",
+          "code": "",
+          "type": "added",
+          "topics": ["logical replication", "sequences"]
+        },
+        {
+          "title": "Wait for read-your-writes consistency",
+          "notes": "The WAIT command supports read-your-writes consistency on standbys.",
+          "code": "WAIT FOR LSN '0/16B6C50';",
+          "type": "added",
+          "topics": ["standby consistency", "WAIT"]
+        }
+      ],
+      "sources": [
+        "https://www.postgresql.org/docs/19/release-19.html"
+      ]
     }
   ]
 };

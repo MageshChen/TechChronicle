@@ -163,6 +163,36 @@ DATA["springframework"] = {
         "https://spring.io/blog/2025/11/13/spring-framework-7-0-general-availability/"
       ],
       "versionOrder": 7
+    },
+    {
+      "version": "7.1.0",
+      "date": "2026-11-19",
+      "releaseMonth": "2026-11",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Bound SpEL expression nesting",
+          "notes": "The default maximum nesting depth for SpEL expressions is lowered to 200 to limit pathological expression depth.",
+          "code": "",
+          "type": "changed"
+        },
+        {
+          "title": "Consistent property-path errors",
+          "notes": "Invalid list and array indexes in property paths are reported consistently, improving diagnostics for binding and expression access.",
+          "code": "",
+          "type": "changed"
+        },
+        {
+          "title": "Consistent constructor-binding exceptions",
+          "notes": "Constructor binding consistently reports BeanInstantiationException for instantiation failures.",
+          "code": "",
+          "type": "changed"
+        }
+      ],
+      "sources": [
+        "https://github.com/spring-projects/spring-framework/releases/tag/v7.1.0"
+      ],
+      "versionOrder": 8
     }
   ]
 };

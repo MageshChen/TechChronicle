@@ -737,6 +737,49 @@ DATA["python"] = {
       "sources": [
         "https://docs.python.org/3/whatsnew/3.14.html"
       ]
+    },
+    {
+      "version": "3.15",
+      "versionOrder": 16,
+      "date": "2026-10-09",
+      "releaseMonth": "2026-10",
+      "lts": false,
+      "changes": [
+        {
+          "title": "Explicit lazy imports",
+          "type": "added",
+          "notes": "The lazy import form defers loading a module until its name is first used, helping large applications reduce startup work without moving imports into function bodies.",
+          "code": "lazy import json\n\nprint(\"Starting up\")\npayload = json.loads('{\"ready\": true}')\nprint(payload[\"ready\"])"
+        },
+        {
+          "title": "Built-in immutable mappings",
+          "type": "added",
+          "notes": "The new frozendict built-in provides an immutable mapping for values that should not be changed after construction.",
+          "code": "settings = frozendict({\"retries\": 3})\nprint(settings[\"retries\"])"
+        },
+        {
+          "title": "UTF-8 is the default text encoding",
+          "type": "changed",
+          "notes": "Text files now default to UTF-8 rather than the platform locale, reducing cross-platform surprises. Specify an encoding explicitly when a protocol or legacy file requires one.",
+          "code": "from pathlib import Path\n\ntext = Path(\"notes.txt\").read_text()\nprint(text)"
+        },
+        {
+          "title": "Unpack iterables in comprehensions",
+          "type": "added",
+          "notes": "Comprehensions support unpacking forms that make it easier to transform nested iterable data. Check the 3.15 language reference when migrating syntax-heavy code.",
+          "code": ""
+        },
+        {
+          "title": "Profiling support",
+          "type": "added",
+          "notes": "Python adds a dedicated profiling package and the Tachyon statistical sampling profiler for performance investigations.",
+          "code": ""
+        }
+      ],
+      "sources": [
+        "https://docs.python.org/3.15/whatsnew/3.15.html",
+        "https://www.python.org/downloads/"
+      ]
     }
   ]
 };
