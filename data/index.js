@@ -30,6 +30,7 @@ window.TECH_FILES = [
   "data/jpa.js",
   "data/kafka.js",
   "data/kafka-outbox-guide.js?v=1",
+  "data/kafka-partitioning-guide.js?v=1",
   "data/kubernetes.js",
   "data/linux.js",
   "data/llama.js",
