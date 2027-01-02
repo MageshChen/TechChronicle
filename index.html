@@ -6,8 +6,11 @@
 .compare-panel summary{cursor:pointer;font-weight:650}.compare-panel[open] summary{margin-bottom:14px}.compare-panel summary:focus-visible{outline:3px solid #5485d9}
 .timeline-actions{display:flex;gap:8px;margin:12px 0}.release-card{background:white;border:1px solid #d9e0eb;border-radius:12px;padding:18px;margin-bottom:14px}.release-card summary{cursor:pointer;font-weight:650}.release-card[open] summary{margin-bottom:12px}.release-card summary:focus-visible{outline:3px solid #5485d9}
 .change-card{border-left:2px solid #d9e0eb;padding:6px 12px}.change-card summary{font-weight:500}.change-card[open] summary{margin-bottom:8px}
+.web-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;max-width:700px;margin-top:14px}.web-search label{grid-column:1/-1;color:white;margin:0}.web-search input{min-width:0}.web-search button{background:white;font-weight:600}.web-search p{grid-column:1/-1;margin:0;color:#dce4ef;font-size:13px}@media(max-width:520px){.web-search{grid-template-columns:1fr}.web-search label{grid-column:auto}}
+.web-results{max-width:1150px;margin:14px auto;padding:14px;background:white;border:1px solid #d9e0eb;border-radius:12px}.web-results[hidden]{display:none}.web-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.web-results iframe{display:block;width:100%;height:70vh;min-height:420px;max-height:760px;border:1px solid #d9e0eb;border-radius:8px;background:white}@media(max-width:520px){.web-results{margin:12px;padding:10px}}
 </style>
-<header><h1>Technology release history</h1><div>Browse releases, search changes, and compare versions locally.</div></header>
+<header><h1>Technology release history</h1><div>Browse releases, search changes, and compare versions locally. <a href="interviews.html">Interview prep</a></div><form class="web-search" action="https://www.google.com/search" method="get"><label for="general-query">General web search</label><input id="general-query" name="q" type="search" placeholder="Search any topic, e.g. Kotlin sealed classes" required><button type="submit">Search web</button><p>Search beyond the release history. Results appear below without leaving this page.</p></form></header>
+<section id="web-search-results" class="web-results" aria-live="polite" hidden><div class="web-results-heading"><h2 id="web-search-title">Web results</h2><button id="close-web-search" type="button">Close results</button></div><iframe id="web-search-frame" title="Live web search results" loading="lazy" referrerpolicy="no-referrer"></iframe></section>
 <main>
 <section class="controls"><div><label for="tech">Technology</label><select id="tech"></select></div><div id="tech-section-control" hidden><label for="tech-section" id="tech-section-label">Section</label><select id="tech-section"></select></div><div><label for="query">Search changes</label><input id="query" placeholder="Try thread, records, or a version"></div><div><label for="order">Order</label><select id="order"><option value="old">Oldest first</option><option value="new">Newest first</option></select></div></section>
 <details id="compare-panel" class="compare-panel"><summary>Compare versions</summary><div id="compare-content" hidden><div class="compare"><div><label for="left">First version</label><select id="left"></select></div><div><label for="right">Second version</label><select id="right"></select></div></div><div id="comparison" class="compare" aria-live="polite"></div></div></details>
@@ -143,6 +146,15 @@ $('compare-panel').ontoggle=()=>{const open=$('compare-panel').open;$('compare-c
 $('expand-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=true);
 $('collapse-all').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=false);
 $('tech').onchange=selectTech;$('tech-section').onchange=selectTech;$('query').oninput=render;$('order').onchange=()=>{fillCompareLists(true);compare();render()};$('left').onchange=compare;$('right').onchange=compare;selectTech();
+const webSearchForm=document.querySelector('.web-search');
+webSearchForm.onsubmit=event=>{
+  event.preventDefault();
+  const query=$('general-query').value.trim();if(!query)return;
+  const url=new URL('https://www.google.com/search');url.searchParams.set('igu','1');url.searchParams.set('q',query);
+  $('web-search-title').textContent='Web results for '+query;$('web-search-frame').src=url.href;$('web-search-results').hidden=false;
+  $('web-search-results').scrollIntoView({behavior:'smooth',block:'start'});
+};
+$('close-web-search').onclick=()=>{$('web-search-results').hidden=true;$('web-search-frame').src='about:blank'};
 
 }
 startViewer();

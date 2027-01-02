@@ -1,0 +1,33 @@
+name: Interview question source report
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: interview-question-source-report
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect recent interview-question sources
+        run: python scripts/collect_interview_question_sources.py
+      - name: Upload source report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interview-question-sources-${{ github.run_id }}
+          path: output/interview-question-sources.md
+          if-no-files-found: error
+          retention-days: 30

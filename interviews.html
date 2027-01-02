@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TechChronicle Interview Prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#f2f4f3;--fg:#17211d;--mu:#56635d;--cd:#fff;--bd:#d3dad6;--ac:#0a6b5d;--ac2:#dcefe9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101513;--fg:#e6ece9;--mu:#9aa8a1;--cd:#18201d;--bd:#2a3531;--ac:#4fd1b5;--ac2:#1d3a33;color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.logo{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--ac);color:white;font-size:1.25rem;font-weight:600}
+.brand h1{font-size:1.75rem;line-height:1.2;margin:0}
+.brand .sub{color:var(--mu);font-size:.9rem;margin:3px 0 0}
+.back{margin-left:auto;color:var(--ac);font-weight:600}
+.top{margin:14px 0 18px}
+nav{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.global-search{margin:12px 0 4px}
+.global-search label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.global-search-row{display:flex;gap:8px}
+.global-search-row input{flex:1;min-width:0}
+.global-search-row button{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.global-search .muted{font-size:.85rem;margin-top:4px}
+.web-results{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:14px 0}
+.web-results[hidden]{display:none}
+.web-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.web-results-heading h2{margin:2px 0 10px}
+.web-results iframe{display:block;width:100%;height:70vh;min-height:420px;max-height:760px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+#sub{gap:8px}
+#sub button{border:0;border-radius:999px;background:transparent;color:var(--mu);font-weight:600;padding:8px 14px;min-height:40px}
+#sub button[aria-selected="true"]{background:var(--ac);color:#fff}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:var(--fg);background:var(--cd);border:1px solid var(--bd);border-radius:9px;padding:9px 13px;min-height:40px}
+button:disabled{cursor:default;opacity:.65}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{color:var(--fg);background:var(--cd);border:1px solid var(--bd);border-radius:9px;padding:10px 12px}
+input[type="search"]{width:100%}
+select{max-width:100%;width:100%}
+textarea{width:100%;min-height:150px;resize:vertical}
+h2{font-size:1.45rem;line-height:1.25;margin:6px 0 10px}
+h3{font-size:1.15rem;line-height:1.4;margin:0 0 8px}
+p{margin:8px 0}
+.muted{color:var(--mu)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:15px 17px;margin:12px 0}
+.controls{margin:10px 0 16px}
+.controls label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.question{margin:10px 0}
+.question details{margin:8px 0}
+.question summary{cursor:pointer;font-weight:600}
+.source{display:inline-block;color:var(--ac);font-size:.9rem;margin-top:7px;overflow-wrap:anywhere}
+.mock-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.primary{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.topic{display:inline-block;background:var(--ac2);color:var(--fg);border-radius:999px;padding:3px 9px;font-size:.78rem;margin-bottom:8px}
+.answer{margin-top:12px}
+.path{margin:12px 0}
+.path summary{cursor:pointer;font-weight:600;padding:10px 0}
+.path ul{padding-left:24px}
+.path li{padding:5px 0}
+.path-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.progress-note{color:var(--mu);font-size:.9rem}
+.review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.review-actions .primary{background:var(--ac);border-color:var(--ac);color:#fff}
+@media(max-width:520px){main{padding:12px 12px 40px}.brand h1{font-size:1.5rem}.brand .sub{font-size:.8rem}.card{padding:14px;margin:10px 0}.back{font-size:.88rem}}
+</style>
+</head>
+<body>
+<main>
+<header class="brand">
+  <span class="logo" aria-hidden="true">T</span>
+  <div><h1>TechChronicle</h1><p class="sub">Prepare with real interview questions.</p></div>
+  <a class="back" href="index.html">Release history</a>
+</header>
+<div class="top">
+  <nav id="sub" role="tablist" aria-label="Interview preparation">
+    <button id="interviews-tab" type="button" role="tab" aria-selected="true" aria-controls="view">Interviews</button>
+    <button id="mock-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Mock interview</button>
+    <button id="learn-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Learn</button>
+    <button id="explore-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Explore</button>
+    <button id="revise-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Revise</button>
+  </nav>
+  <form class="global-search" action="https://www.google.com/search" method="get">
+    <label for="general-query">General web search</label>
+    <div class="global-search-row">
+      <input id="general-query" name="q" type="search" placeholder="Search any topic, e.g. Kotlin sealed classes" required>
+      <button type="submit">Search web</button>
+    </div>
+    <p class="muted">Search beyond the curated interview questions. Results appear below without leaving this page.</p>
+  </form>
+</div>
+<section id="web-search-results" class="web-results" aria-live="polite" hidden>
+  <div class="web-results-heading"><h2 id="web-search-title">Web results</h2><button id="close-web-search" type="button">Close results</button></div>
+  <iframe id="web-search-frame" title="Live web search results" loading="lazy" referrerpolicy="no-referrer"></iframe>
+</section>
+<section id="view" role="tabpanel" aria-labelledby="interviews-tab" tabindex="0"></section>
+</main>
+<script src="data/interviews.js"></script>
+<script>
+const groups=window.DATA?.interviews?.questionSets;
+const view=document.getElementById('view');
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
+const webResults=document.getElementById('web-search-results');
+const webFrame=document.getElementById('web-search-frame');
+function searchWeb(query,interviewQuery=false){
+ const term=String(query||'').trim();if(!term)return;
+ const searchTerm=interviewQuery?term+' interview questions':term,url=new URL('https://www.google.com/search');
+ url.searchParams.set('igu','1');url.searchParams.set('q',searchTerm);
+ document.getElementById('web-search-title').textContent=(interviewQuery?'Interview-question results for ':'Web results for ')+term;
+ webFrame.src=url.href;webResults.hidden=false;webResults.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelector('.global-search').onsubmit=event=>{event.preventDefault();searchWeb(document.getElementById('general-query').value)};
+document.getElementById('close-web-search').onclick=()=>{webResults.hidden=true;webFrame.src='about:blank'};
+const progressKey='techchronicle-interview-review-v1';
+const reviewIntervals=[1,3,7,14,30,60];
+const levelGuidance={
+ Beginner:'Start with a plain-language definition and one example.',
+ Intermediate:'Explain how it works and when you would use it.',
+ Advanced:'Cover trade-offs, internals, and one edge case.',
+ Interview:'Give a concise answer, then support it with an example.'
+};
+function loadReviews(){
+ try{
+   const raw=localStorage.getItem(progressKey);
+   if(!raw)return{items:{},message:''};
+   const parsed=JSON.parse(raw);
+   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Invalid saved revision data');
+   const items={};
+   Object.keys(parsed).forEach(key=>{
+     const item=parsed[key];
+     if(item&&Number.isFinite(item.dueAt)&&Number.isInteger(item.interval)&&item.interval>=0&&item.interval<reviewIntervals.length){
+       items[key]={dueAt:item.dueAt,interval:item.interval,lastCorrect:typeof item.lastCorrect==='boolean'?item.lastCorrect:null,reviewedAt:Number.isFinite(item.reviewedAt)?item.reviewedAt:null};
+     }
+   });
+   return{items:items,message:''};
+ }catch(error){return{items:{},message:'Saved revision progress could not be read. New progress will stay in this tab.'}}
+}
+const savedReviews=loadReviews();
+const state={mode:'interviews',query:'',topic:'all',index:-1,question:null,answer:'',revealed:false,learnTopic:'all',learnQuery:'',level:'Interview',reviews:savedReviews.items,reviewMessage:'',revision:{active:false,items:[],index:0,draft:'',revealed:false},storageMessage:savedReviews.message};
+const allQuestions=(groups||[]).flatMap(group=>group.questions.map(question=>({...question,topic:group.name,key:group.key})));
+function normalize(value){return String(value||'').toLowerCase().replace(/\s+/g,' ').trim()}
+function questionId(question){return question.key+':'+normalize(question.question)}
+function saveReviews(){
+ try{localStorage.setItem(progressKey,JSON.stringify(state.reviews));state.storageMessage=''}
+ catch(error){state.storageMessage='Revision progress could not be saved in this browser. It will be available only until this tab closes.'}
+}
+function addToReview(question){
+ const id=questionId(question);
+ if(!state.reviews[id])state.reviews[id]={dueAt:Date.now(),interval:0,lastCorrect:null,reviewedAt:null};
+ saveReviews();render();
+}
+function progressNotice(){if(state.storageMessage)view.append(el('p',state.storageMessage,'progress-note'))}
+function sourceLink(question){try{const url=new URL(question.url);if(url.protocol!=='https:')return null;const link=el('a',question.source||url.hostname,'source');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';return link}catch{return null}}
+function setMode(mode){state.mode=mode;['interviews','mock','learn','explore','revise'].forEach(name=>document.getElementById((name==='interviews'?'interviews':name)+'-tab').setAttribute('aria-selected',String(mode===name)));view.setAttribute('aria-labelledby',mode==='mock'?'mock-tab':mode==='learn'?'learn-tab':mode==='explore'?'explore-tab':mode==='revise'?'revise-tab':'interviews-tab');render()}
+function renderInterviews(){
+ const heading=el('h2','Interview questions');
+ const intro=el('p','Browse question themes and candidate-reported prompts. Open a question to review a sample answer and its source.','muted');
+ const label=el('label','Search the curated question bank');label.htmlFor='question-search';
+ const search=el('input');search.type='search';search.id='question-search';search.placeholder='Filter curated interview questions';search.value=state.query;
+ const controls=el('div',undefined,'controls');controls.append(label,search);
+ const count=el('p',undefined,'muted'),list=el('div');
+ function fillQuestions(){
+   const query=normalize(search.value),matched=groups.map(group=>({...group,questions:group.questions.filter(question=>(state.topic==='all'||state.topic===group.key)&&(!query||normalize(group.name+' '+question.question).includes(query)))})).filter(group=>group.questions.length);
+   const total=matched.reduce((sum,group)=>sum+group.questions.length,0);count.textContent=query?total+' matching questions':total+' questions across '+groups.length+' topics';
+   list.replaceChildren();
+   if(!total){
+     list.append(el('p','No questions match this curated search. Search the web for interview questions on this topic.','muted'));
+     const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web);return;
+   }
+   matched.forEach(group=>{
+     const section=el('section'),title=el('h3',group.name);section.append(title);
+     group.questions.forEach(question=>{
+       const item=el('article',undefined,'card question'),prompt=el('h3',question.question),answer=el('details'),summary=el('summary','Review sample answer');
+       answer.append(summary,el('p',question.answer||'No sample answer is available.'));
+       item.append(prompt,answer);const source=sourceLink(question);if(source)item.append(source);section.append(item);
+     });
+     list.append(section);
+   });
+ }
+ search.oninput=()=>{state.query=search.value;fillQuestions()};
+ fillQuestions();view.append(heading,intro,controls,count,list);progressNotice();
+}
+function questionsForTopic(){return state.topic==='all'?allQuestions:allQuestions.filter(question=>question.key===state.topic)}
+function nextQuestion(){const pool=questionsForTopic();if(!pool.length)return;state.index=(state.index+1)%pool.length;state.question=pool[state.index];state.answer='';state.revealed=false;render()}
+function renderMock(){
+ const heading=el('h2','Mock interview'),intro=el('p','Answer in your own words, then reveal the sample answer to compare your approach. This static practice works without an AI connection.','muted');
+ const label=el('label','Interview topic');label.htmlFor='mock-topic';
+ const select=el('select');select.id='mock-topic';select.setAttribute('aria-label','Interview topic');
+ const choices=[['all','All topics'],...groups.map(group=>[group.key,group.name])];choices.forEach(([key,name])=>{const option=el('option',name);option.value=key;select.append(option)});select.value=state.topic;
+ select.onchange=()=>{state.topic=select.value;state.index=-1;state.question=null;state.answer='';state.revealed=false;render()};
+ const actions=el('div',undefined,'mock-actions'),next=el('button',state.question?'Next question':'Ask me a question','primary');next.type='button';next.onclick=nextQuestion;actions.append(next);
+ const setup=el('div',undefined,'card');setup.append(label,select,actions);
+ view.append(heading,intro,setup);
+ if(!state.question)return;
+ const prompt=el('article',undefined,'card'),topic=el('span',state.question.topic,'topic'),question=el('h3',state.question.question);
+ const answerLabel=el('label','Your answer');answerLabel.htmlFor='candidate-answer';
+ const textarea=el('textarea');textarea.id='candidate-answer';textarea.rows=6;textarea.placeholder='Type your answer before revealing the sample.';textarea.value=state.answer;textarea.oninput=()=>{state.answer=textarea.value};
+ const reveal=el('button',state.revealed?'Hide sample answer':'Reveal sample answer');reveal.type='button';reveal.onclick=()=>{state.revealed=!state.revealed;render()};
+ prompt.append(topic,question,answerLabel,textarea,reveal);
+ if(state.revealed){prompt.append(el('h3','Sample answer','answer'),el('p',state.question.answer||'No sample answer is available.'));const source=sourceLink(state.question);if(source)prompt.append(source)}
+ view.append(prompt);progressNotice();
+}
+function renderLearn(){
+ const heading=el('h2','Learn'),intro=el('p','Build an answer from the curated interview question bank. Pick a topic and practice depth; sample answers and sources work without an AI connection.','muted');
+ const controls=el('div',undefined,'controls'),topicLabel=el('label','Topic');topicLabel.htmlFor='learn-topic';
+ const topicSelect=el('select');topicSelect.id='learn-topic';topicSelect.setAttribute('aria-label','Learning topic');
+ [['all','All topics'],...groups.map(group=>[group.key,group.name])].forEach(([key,name])=>{const option=el('option',name);option.value=key;topicSelect.append(option)});
+ topicSelect.value=state.learnTopic;topicSelect.onchange=()=>{state.learnTopic=topicSelect.value;fillQuestions()};
+ const searchLabel=el('label','Search the curated question bank');searchLabel.htmlFor='learn-search';
+ const search=el('input');search.type='search';search.id='learn-search';search.placeholder='Search curated interview questions';search.value=state.learnQuery;
+ const levelLabel=el('label','Practice depth');levelLabel.htmlFor='learn-level';
+ const level=el('select');level.id='learn-level';['Beginner','Intermediate','Advanced','Interview'].forEach(name=>{const option=el('option',name==='Interview'?'Interview mode':name);option.value=name;level.append(option)});
+ level.value=state.level;level.onchange=()=>{state.level=level.value;guidance.textContent=levelGuidance[state.level]};
+ const guidance=el('p',levelGuidance[state.level],'progress-note');
+ const count=el('p',undefined,'muted'),list=el('div');
+ function fillQuestions(){
+   const query=normalize(search.value);
+   const matched=allQuestions.filter(question=>(state.learnTopic==='all'||question.key===state.learnTopic)&&(!query||normalize(question.topic+' '+question.question+' '+question.answer).includes(query)));
+   count.textContent=matched.length+' curated '+(matched.length===1?'question':'questions');
+   list.replaceChildren();
+   if(!matched.length){
+     list.append(el('p','No matching lesson in this question bank. Search the web for current interview questions on this topic.','muted'));
+     if(search.value.trim()){const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web)}
+     return;
+   }
+   matched.forEach(question=>{
+     const item=el('article',undefined,'card question'),topic=el('span',question.topic,'topic'),prompt=el('h3',question.question),answer=el('details'),summary=el('summary','Review sample answer');
+     answer.append(summary,el('p',question.answer||'No sample answer is available.'));
+     const actions=el('div',undefined,'path-actions'),save=el('button',state.reviews[questionId(question)]?'In revision':'Add to revision');
+     save.type='button';save.disabled=Boolean(state.reviews[questionId(question)]);save.onclick=()=>addToReview(question);
+     actions.append(save);item.append(topic,prompt,answer);const source=sourceLink(question);if(source)item.append(source);item.append(actions);list.append(item);
+   });
+ }
+ search.oninput=()=>{state.learnQuery=search.value;fillQuestions()};
+ controls.append(topicLabel,topicSelect,searchLabel,search,levelLabel,level,guidance);
+ fillQuestions();view.append(heading,intro,controls,count,list);progressNotice();
+}
+function renderExplore(){
+ const heading=el('h2','Explore'),intro=el('p','Follow an interview-prep path by technology. Each path is built from the sourced questions already in TechChronicle.','muted');
+ view.append(heading,intro);
+ groups.forEach(group=>{
+   const path=el('details',undefined,'path'),summary=el('summary',group.name+' ('+group.questions.length+' questions)');
+   const actions=el('div',undefined,'path-actions'),start=el('button','Study this topic');start.type='button';start.onclick=()=>{state.learnTopic=group.key;state.learnQuery='';setMode('learn')};
+   actions.append(start);path.append(summary,actions);
+   const list=el('ul');
+   group.questions.forEach(question=>{
+     const entry={...question,key:group.key,topic:group.name};
+     const item=el('li'),title=el('span',entry.question),itemActions=el('div',undefined,'path-actions');
+     const study=el('button','Learn this question');study.type='button';study.onclick=()=>{state.learnTopic=group.key;state.learnQuery=entry.question;setMode('learn')};
+     const save=el('button',state.reviews[questionId(entry)]?'In revision':'Add to revision');save.type='button';save.disabled=Boolean(state.reviews[questionId(entry)]);save.onclick=()=>addToReview(entry);
+     itemActions.append(study,save);item.append(title,itemActions);list.append(item);
+   });
+   path.append(list);view.append(path);
+ });
+ progressNotice();
+}
+function dueQuestions(){
+ return allQuestions.filter(question=>state.reviews[questionId(question)]&&state.reviews[questionId(question)].dueAt<=Date.now()).sort((a,b)=>state.reviews[questionId(a)].dueAt-state.reviews[questionId(b)].dueAt);
+}
+function startRevision(){
+ const due=dueQuestions();
+ if(!due.length){state.reviewMessage='Nothing is due yet. Add questions from Learn or Explore to start your review schedule.';render();return}
+ state.revision={active:true,items:due.slice(0,6),index:0,draft:'',revealed:false};state.reviewMessage='';render();
+}
+function rateRevision(knewIt){
+ const question=state.revision.items[state.revision.index],id=questionId(question),current=state.reviews[id]||{interval:0};
+ const interval=knewIt?Math.min(current.interval+1,reviewIntervals.length-1):0;
+ state.reviews[id]={dueAt:Date.now()+reviewIntervals[interval]*86400000,interval:interval,lastCorrect:knewIt,reviewedAt:Date.now()};
+ saveReviews();
+ state.revision.index++;state.revision.draft='';state.revision.revealed=false;
+ if(state.revision.index>=state.revision.items.length){state.revision.active=false;state.reviewMessage='Review complete. Your next dates are saved in this browser.'}
+ render();
+}
+function renderRevise(){
+ const heading=el('h2','Revise'),intro=el('p','Review questions you have saved from Learn or Explore. Rate your own recall; correct answers move further out, while difficult ones return tomorrow.','muted');
+ view.append(heading,intro);
+ if(state.reviewMessage)view.append(el('p',state.reviewMessage,'progress-note'));
+ if(state.revision.active){
+   const question=state.revision.items[state.revision.index],card=el('article',undefined,'card'),topic=el('span',question.topic,'topic');
+   card.append(el('p','Question '+(state.revision.index+1)+' of '+state.revision.items.length,'progress-note'),topic,el('h3',question.question));
+   const answerLabel=el('label','Your answer');answerLabel.htmlFor='revision-answer';
+   const draft=el('textarea');draft.id='revision-answer';draft.placeholder='Recall your answer before revealing the sample.';draft.value=state.revision.draft;draft.oninput=()=>{state.revision.draft=draft.value};
+   const reveal=el('button',state.revision.revealed?'Sample answer revealed':'Reveal sample answer');reveal.type='button';reveal.disabled=state.revision.revealed;reveal.onclick=()=>{state.revision.revealed=true;render()};
+   card.append(answerLabel,draft,reveal);
+   if(state.revision.revealed){
+     card.append(el('h3','Sample answer','answer'),el('p',question.answer||'No sample answer is available.'));
+     const source=sourceLink(question);if(source)card.append(source);
+     const actions=el('div',undefined,'review-actions'),known=el('button','I knew this'),retry=el('button','Need more practice','primary');
+     known.type='button';retry.type='button';known.onclick=()=>rateRevision(true);retry.onclick=()=>rateRevision(false);actions.append(known,retry);card.append(actions);
+   }
+   view.append(card);progressNotice();return;
+ }
+ const due=dueQuestions(),dueCard=el('div',undefined,'card');dueCard.append(el('h3','Due now'),el('p',due.length?due.length+' questions are ready for review.':'No questions are due right now.','muted'));
+ const start=el('button',due.length?'Start revision ('+Math.min(due.length,6)+')':'Start revision');start.type='button';start.className='primary';start.disabled=!due.length;start.onclick=startRevision;dueCard.append(start);
+ if(!allQuestions.some(question=>state.reviews[questionId(question)]))dueCard.append(el('p','Add a question from Learn or Explore to begin.','progress-note'));
+ view.append(dueCard);
+ const weak=allQuestions.filter(question=>state.reviews[questionId(question)]&&state.reviews[questionId(question)].lastCorrect===false);
+ if(weak.length){const section=el('section'),title=el('h3','Needs more practice');section.append(title);weak.forEach(question=>{const row=el('p',question.topic+': '+question.question);section.append(row)});view.append(section)}
+ const upcoming=allQuestions.filter(question=>state.reviews[questionId(question)]&&state.reviews[questionId(question)].dueAt>Date.now()).sort((a,b)=>state.reviews[questionId(a)].dueAt-state.reviews[questionId(b)].dueAt).slice(0,8);
+ if(upcoming.length){const section=el('section'),title=el('h3','Coming up');section.append(title);upcoming.forEach(question=>section.append(el('p',question.topic+': '+new Date(state.reviews[questionId(question)].dueAt).toLocaleDateString([],{day:'numeric',month:'short'}))));view.append(section)}
+ view.append(el('p','Review intervals: 1, 3, 7, 14, 30, then 60 days for questions you know; difficult questions return in 1 day.','progress-note'));progressNotice();
+}
+function render(){view.replaceChildren();if(state.mode==='mock')renderMock();else if(state.mode==='learn')renderLearn();else if(state.mode==='explore')renderExplore();else if(state.mode==='revise')renderRevise();else renderInterviews()}
+document.getElementById('interviews-tab').onclick=()=>setMode('interviews');
+document.getElementById('mock-tab').onclick=()=>setMode('mock');
+document.getElementById('learn-tab').onclick=()=>setMode('learn');
+document.getElementById('explore-tab').onclick=()=>setMode('explore');
+document.getElementById('revise-tab').onclick=()=>setMode('revise');
+if(!Array.isArray(groups)||!groups.length){view.textContent='Interview questions could not be loaded. Check data/interviews.js and reload this page.'}
+else render();
+</script>
+</body>
+</html>
