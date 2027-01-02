@@ -28,12 +28,30 @@ TOPICS = (
     {"key": "aws", "name": "AWS", "tag": "amazon-web-services"},
     {"key": "linux", "name": "Linux", "tag": "linux"},
     {"key": "struts", "name": "Struts", "tag": "struts2"},
+    {"key": "data", "name": "Data & messaging", "query": "Kafka messaging", "tag": "apache-kafka"},
+    {"key": "devops", "name": "DevOps", "tag": "devops"},
+    {"key": "secwatch", "name": "Security", "query": "security", "tag": "security"},
+    {"key": "iac", "name": "Terraform & IaC", "query": "Terraform", "tag": "terraform"},
+    {"key": "cicd", "name": "CI/CD", "query": "CI CD", "tag": "cicd"},
+    {"key": "jpa", "name": "JPA", "tag": "jpa"},
+    {"key": "docker-practice", "name": "Docker", "tag": "docker"},
+    {"key": "kubernetes-practice", "name": "Kubernetes", "tag": "kubernetes"},
+    {"key": "kafka-practice", "name": "Kafka", "tag": "apache-kafka"},
+    {"key": "redis-practice", "name": "Redis", "tag": "redis"},
+    {"key": "sql-practice", "name": "SQL", "tag": "sql"},
+    {"key": "mongodb-practice", "name": "MongoDB", "tag": "mongodb"},
+    {"key": "jenkins-practice", "name": "Jenkins", "tag": "jenkins"},
+    {"key": "cloud-practice", "name": "Azure & GCP", "query": "Azure GCP", "tag": "azure"},
+    {"key": "github-ai-practice", "name": "GitHub Actions & AI", "query": "GitHub Actions AI", "tag": "github-actions"},
+    {"key": "llm-practice", "name": "LLM & RAG", "query": "LLM RAG", "tag": "large-language-model"},
 )
 OUTPUT_PATH = Path("data/live-interviews.js")
 TIMEOUT_SECONDS = 20
 MAX_SO_ITEMS = 8
 MAX_GH_ITEMS = 5
 MAX_HN_ITEMS = 5
+MAX_DESCRIPTION_CHARS = 240
+MAX_SOURCE_DESCRIPTION_CHARS = 1200
 
 
 def _clean(value):
@@ -56,10 +74,10 @@ def _get_json(url, headers=None):
 
 def _topic_matches(text, topic):
     lowered = _clean(text).lower()
-    terms = [topic["name"].lower(), topic["tag"].lower()]
+    terms = [topic["name"].lower(), topic["tag"].lower(), *topic.get("query", "").lower().split()]
     if topic["key"] == "spring":
         terms.append("spring")
-    return any(re.search(r"(^|[^a-z0-9])" + re.escape(term) + r"($|[^a-z0-9])", lowered) for term in terms)
+    return any(re.search(r"(^|[^a-z0-9])" + re.escape(term) + r"($|[^a-z0-9])", lowered) for term in terms if term)
 
 
 def fetch_stack_overflow(topic):
@@ -96,7 +114,7 @@ def fetch_stack_overflow(topic):
 
 
 def fetch_github(topic):
-    query = quote(f"{topic['name']} interview in:name,description")
+    query = quote(f"{topic.get('query') or topic['name']} interview in:name,description")
     url = f"https://api.github.com/search/repositories?q={query}&sort=stars&order=desc&per_page=10"
     headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GITHUB_TOKEN")
@@ -112,6 +130,12 @@ def fetch_github(topic):
         if not html_url.startswith("https://"):
             continue
         description = _clean(item.get("description"))
+        # Extremely long descriptions are usually keyword-stuffed spam; skip them
+        # and cap normal descriptions so the snapshot stays small enough to cache.
+        if len(description) > MAX_SOURCE_DESCRIPTION_CHARS:
+            continue
+        if len(description) > MAX_DESCRIPTION_CHARS:
+            description = description[: MAX_DESCRIPTION_CHARS - 1].rstrip() + "…"
         items.append(
             {
                 "title": _clean(item.get("full_name")),
@@ -128,7 +152,7 @@ def fetch_github(topic):
 def fetch_hacker_news(topic):
     params = urlencode(
         {
-            "query": f"{topic['name']} interview",
+            "query": f"{topic.get('query') or topic['name']} interview",
             "tags": "story",
             "hitsPerPage": "30",
         }

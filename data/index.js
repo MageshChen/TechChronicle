@@ -6,6 +6,7 @@ window.TECH_FILES = [
   "data/javaconcurrency.js",
   "data/javajvm.js",
   "data/java-guides.js",
+  "data/java-special-guides.js?v=1",
   "data/java-news.js",
   "data/python.js",
   "data/react.js",
