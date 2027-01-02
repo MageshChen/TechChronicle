@@ -44,6 +44,8 @@ TOPICS = (
     {"key": "cloud-practice", "name": "Azure & GCP", "query": "Azure GCP", "tag": "azure"},
     {"key": "github-ai-practice", "name": "GitHub Actions & AI", "query": "GitHub Actions AI", "tag": "github-actions"},
     {"key": "llm-practice", "name": "LLM & RAG", "query": "LLM RAG", "tag": "large-language-model"},
+    {"key": "big-o-practice", "name": "Big O", "tag": "big-o"},
+    {"key": "resilience4j-practice", "name": "Resilience4j", "tag": "resilience4j"},
 )
 OUTPUT_PATH = Path("data/live-interviews.js")
 TIMEOUT_SECONDS = 20
