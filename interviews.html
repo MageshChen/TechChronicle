@@ -74,6 +74,7 @@ p{margin:8px 0}
 .live-item{margin:10px 0}
 .live-item h3{font-size:1rem;margin:4px 0}
 .live-item .meta{color:var(--mu);font-size:.88rem;margin:4px 0}
+.card p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:520px){main{padding:12px 12px 40px}.brand h1{font-size:1.5rem}.brand .sub{font-size:.8rem}.card{padding:14px;margin:10px 0}.back{font-size:.88rem}}
 </style>
 </head>
@@ -110,6 +111,7 @@ p{margin:8px 0}
 <section id="view" role="tabpanel" aria-labelledby="interviews-tab" tabindex="0"></section>
 </main>
 <script src="data/interviews.js"></script>
+<script src="data/java-questions.js"></script>
 <script src="data/live-interviews.js"></script>
 <script src="data/interview-articles.js"></script>
 <script>
@@ -350,7 +352,7 @@ const liveSearchSlots={learn:{seq:0,timer:null,key:'',loading:false,items:[],err
 function liveSnapshot(){const snapshot=window.DATA&&window.DATA.liveInterviews;return snapshot&&snapshot.topics?snapshot:null}
 function snapshotSearchItems(topicKey,query){
  const snapshot=liveSnapshot();if(!snapshot)return{items:[],generatedAt:''};
- const topicKeys=topicKey==='all'?Object.keys(snapshot.topics||{}):[topicKey];
+ const topicKeys=topicKey==='all'||!snapshot.topics||!snapshot.topics[topicKey]?Object.keys(snapshot.topics||{}):[topicKey];
  const terms=normalize(query).split(' ').filter(term=>term.length>=2),seen=new Set(),items=[];
  topicKeys.forEach(key=>{const topic=snapshot.topics[key];if(!topic)return;(topic.sources||[]).forEach(source=>(source.items||[]).forEach(item=>{
    const url=safeHttps(item.url);if(!url||seen.has(url))return;
@@ -373,7 +375,7 @@ async function fetchStackOverflowSearch(query,topicKey){
  const data=await response.json();
  return (data.items||[]).map(item=>({title:decodeEntities(item.title),url:item.link,date:item.creation_date?new Date(item.creation_date*1000):null,meta:[item.score+' votes',(item.answer_count||0)+' answers',(item.tags||[]).slice(0,3).join(', ')].filter(Boolean).join(' · ')}));
 }
-function liveSearchNeeded(topicKey,query){const cleaned=cleanLiveQuery(query);return cleaned.length>=2||(topicKey!=='all'&&cleaned.length===0)}
+function liveSearchNeeded(topicKey,query){const cleaned=cleanLiveQuery(query);return cleaned.length>=2||(cleaned.length===0&&liveTopics.some(topic=>topic.key===topicKey))}
 function ensureLiveSearch(slotName,topicKey,query,box,redraw,delay){
  const slot=liveSearchSlots[slotName];
  slot.redraw=()=>{if(box.isConnected)redraw()};
@@ -410,7 +412,7 @@ function ensureLiveSearch(slotName,topicKey,query,box,redraw,delay){
 function drawLiveSearchBox(box,slotName,query,topicKey){
  const slot=liveSearchSlots[slotName],topic=liveTopics.find(item=>item.key===topicKey),cleaned=cleanLiveQuery(query);
  box.hidden=false;box.replaceChildren();
- const heading=cleaned?'Live Stack Overflow results for “'+cleaned+'”'+(topic?' in '+topic.name:''):'Top '+topic.name+' questions on Stack Overflow';
+ const heading=cleaned?'Live Stack Overflow results for “'+cleaned+'”'+(topic?' in '+topic.name:''):'Top '+(topic?topic.name:'Stack Overflow')+' questions on Stack Overflow';
  const intro=slot.snapshot?'These matches come from the bundled saved snapshot because live Stack Overflow requests are blocked in this preview.':'Fetched live from Stack Overflow. These community questions are not curated or verified interview answers.';
  box.append(el('h3',heading),el('p',intro,'live-status'));
  if(slot.loading){box.append(el('p','Fetching live questions…','live-status'));return}
@@ -543,7 +545,56 @@ function renderArticles(){
  select.onchange=()=>{state.articlesTopic=select.value;fillArticles()};
  fillArticles();
 }
-function render(){view.replaceChildren();if(state.mode==='mock')renderMock();else if(state.mode==='learn')renderLearn();else if(state.mode==='explore')renderExplore();else if(state.mode==='revise')renderRevise();else if(state.mode==='live')renderLive();else if(state.mode==='articles')renderArticles();else renderInterviews()}
+// Live practice with Claude (only active when the host provides window.claude; each button press uses the viewer's Claude usage)
+const addLiveClaude=(()=>{
+ const liveClaude={mock:{busy:false,err:'',q:'',a:'',res:null},learn:{busy:false,err:'',name:'',les:null,chat:[],draft:'',eb:'',fb:null}};
+ let sampler=null;
+ if(window.claude)window.claude.use('sample').then(s=>{sampler=s;if(s&&(state.mode==='mock'||state.mode==='learn'))render()}).catch(()=>{});
+ const why=e=>e&&e.code==='not_granted'?'Permission was declined.':e&&e.code==='rate_limited'?'Limit reached, try later.':'Something went wrong, try again.';
+ const txt=(v,n)=>String(v||'').slice(0,n),arr=v=>(Array.isArray(v)?v:[]).slice(0,4).map(x=>txt(x,300));
+ const score=v=>Math.max(0,Math.min(10,Number(v)||0));
+ async function run(box,job){if(box.busy)return;box.busy=true;box.err='';render();try{await job()}catch(e){box.err=why(e)}box.busy=false;render()}
+ function btn(label,box,fn){const b=el('button',label,'primary');b.type='button';b.disabled=box.busy;b.onclick=fn;return b}
+ function field(tag,label,box,key,max){const n=el(tag);n.setAttribute('aria-label',label);n.placeholder=label;n.maxLength=max;n.value=box[key];n.oninput=()=>{box[key]=n.value};return n}
+ function list(card,title,items){if(!items.length)return;card.append(el('h3',title));const u=el('ul');items.forEach(x=>u.append(el('li',x)));card.append(u)}
+ function status(card,box){if(box.busy)card.append(el('p','Claude is working…','muted'));if(box.err)card.append(el('p',box.err,'progress-note'))}
+ function liveMock(){
+  const m=liveClaude.mock,c=el('article',undefined,'card'),group=groups.find(g=>g.key===state.topic),topic=group?group.name:'backend development';
+  c.append(el('h3','Live mock interview with Claude'),el('p','Claude asks a new question on the topic selected below, then scores your answer. This uses your Claude usage.','muted'));
+  c.append(btn(m.q?'Next live question':'Ask a live question',m,()=>run(m,async()=>{
+   const asked=(m.past||[]).slice(-8).join(' | ');
+   const out=await sampler.json('You are a senior interviewer. Ask ONE interview question about '+topic+', mixing concept and scenario questions. Do not repeat these: '+asked+'. Reply with only JSON {"q": the question}.',{cache:false});
+   const q=txt(out&&out.q,400);if(!q)throw new Error('empty');m.q=q;m.topic=topic;m.a='';m.res=null;m.past=[...(m.past||[]),q];
+  })));
+  if(m.q){c.append(el('h3',m.q),field('textarea','Your answer',m,'a',3000),btn('Score my answer',m,()=>{if(m.a.trim())run(m,async()=>{
+   const out=await sampler.json('You are a strict but fair senior interviewer. Topic: '+m.topic+'. Question: '+m.q+' Candidate answer: '+m.a+' Score it from 0 to 10. Reply with only JSON {"score": number, "verdict": one or two sentences, "missed": array of up to 4 short strings, "ideal": a model answer in 3 to 5 sentences, "followup": one follow-up question}.',{cache:false});
+   m.res={s:score(out&&out.score),v:txt(out&&out.verdict,500),m:arr(out&&out.missed),i:txt(out&&out.ideal,1200),f:txt(out&&out.followup,400)};
+  })}));}
+  if(m.res){c.append(el('h3','Score: '+m.res.s+'/10'),el('p',m.res.v));list(c,'What you missed',m.res.m);c.append(el('h3','Model answer'),el('p',m.res.i));
+   if(m.res.f)c.append(btn('Answer follow-up: '+m.res.f,m,()=>{m.q=m.res.f;m.a='';m.res=null;render()}))}
+  status(c,m);return c}
+ function liveLearn(){
+  const l=liveClaude.learn,c=el('article',undefined,'card');
+  c.append(el('h3','Live lesson with Claude'),el('p','Type any topic. Claude writes a lesson, answers follow-ups and checks your explanation. This uses your Claude usage.','muted'));
+  c.append(field('input','Topic, e.g. Java virtual threads',l,'name',100),btn('Teach me',l,()=>{if(l.name.trim())run(l,async()=>{
+   const title=l.name.trim(),r=await sampler('Teach "'+title+'" at '+state.level+' level. Cover: simple explanation, analogy, how it works, a short example, pros and cons, and two interview questions with answers. Use short paragraphs, plain text.',{cache:false});
+   l.les={title,text:txt(r&&r.text,8000)};l.chat=[];l.draft='';l.eb='';l.fb=null;
+  })}));
+  if(l.les){const pre=t=>{const p=el('p',t);p.style.whiteSpace='pre-wrap';return p};
+   c.append(el('h3',l.les.title),pre(l.les.text));l.chat.forEach(x=>c.append(pre(x)));
+   c.append(field('input','Ask the tutor a follow-up',l,'draft',1000),btn('Ask',l,()=>{if(l.draft.trim())run(l,async()=>{
+    const q=l.draft.trim(),r=await sampler('You are a patient technology tutor. Lesson on "'+l.les.title+'": '+l.les.text.slice(0,3000)+' Earlier chat: '+l.chat.slice(-6).join(' || ').slice(0,3000)+' Student asks: '+q+' Answer briefly in plain text.',{cache:false});
+    l.chat.push('You: '+q,'Tutor: '+txt(r&&r.text,4000));l.draft='';
+   })}));
+   c.append(field('textarea','Explain it back in your own words',l,'eb',2000),btn('Check my explanation',l,()=>{if(l.eb.trim())run(l,async()=>{
+    const out=await sampler.json('A student explains "'+l.les.title+'": '+JSON.stringify(l.eb)+'. Reply with only JSON {"score": number 0 to 10, "correct": up to 3 strings, "missing": up to 3 strings, "wrong": array of errors, "feedback": 2 sentences}.',{cache:false});
+    l.fb={s:score(out&&out.score),c:arr(out&&out.correct),m:arr(out&&out.missing),w:arr(out&&out.wrong),f:txt(out&&out.feedback,600)};
+   })}));
+   if(l.fb){c.append(el('h3','Score: '+l.fb.s+'/10'),el('p',l.fb.f));list(c,'Right',l.fb.c);list(c,'Missing',l.fb.m);list(c,'To correct',l.fb.w)}}
+  status(c,l);return c}
+ return function(){if(!sampler)return;const card=state.mode==='mock'?liveMock():state.mode==='learn'?liveLearn():null;if(card)view.insertBefore(card,view.children[2]||null)};
+})();
+function render(){view.replaceChildren();if(state.mode==='mock')renderMock();else if(state.mode==='learn')renderLearn();else if(state.mode==='explore')renderExplore();else if(state.mode==='revise')renderRevise();else if(state.mode==='live')renderLive();else if(state.mode==='articles')renderArticles();else renderInterviews();addLiveClaude()}
 document.getElementById('interviews-tab').onclick=()=>setMode('interviews');
 document.getElementById('mock-tab').onclick=()=>setMode('mock');
 document.getElementById('learn-tab').onclick=()=>setMode('learn');

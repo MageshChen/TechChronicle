@@ -273,6 +273,144 @@ DATA.interviews = {
           "answer": "Struts 1: list several config files, comma separated, in the config init-param of the ActionServlet in web.xml. Struts 2: split struts.xml with include elements."
         }
       ]
+    },
+    {
+      "key": "data",
+      "name": "Data & messaging",
+      "questions": [
+        {
+          "question": "Kafka scenarios: what to do when a producer fails, and handling duplicates and retries when consumers fail, with Redis for idempotency",
+          "source": "Glassdoor: Oracle, Mumbai",
+          "url": "https://www.glassdoor.co.in/Interview/Oracle-Interview-E1737-RVW97922437.htm",
+          "answer": "If a producer fails, retry with backoff and idempotence enabled (enable.idempotence and acks=all), keep failed messages in an outbox table or a dead-letter topic, and alert when retries run out. For consumer retries that cause duplicates, make processing idempotent: store a message ID or business key in Redis (SET with NX and a TTL) or in the database, and skip IDs you have already handled."
+        },
+        {
+          "question": "Redis concepts: data types, caching strategies, clustering, persistence, and optimising for speed and scalability",
+          "source": "Glassdoor: Redis",
+          "url": "https://www.glassdoor.co.in/Interview/Redis-Interview-E928722-RVW10898785.htm",
+          "answer": "Know the data types (strings, hashes, lists, sets, sorted sets, streams), caching strategies (cache-aside, write-through, write-behind) with TTLs and eviction such as LRU, persistence (RDB snapshots versus AOF logging), and scaling through replication, Sentinel and Cluster sharding. Speed comes from in-memory data, pipelining, and avoiding big keys and slow commands."
+        },
+        {
+          "question": "Isolation levels (read committed, repeatable read, serializable), sharding trade-offs, CQRS and event sourcing",
+          "source": "Glassdoor: Java backend questions",
+          "url": "https://static.glassdoor.it/Interview/java-backend-engineer-interview-questions-SRCH_KO0,21_IP34.htm",
+          "answer": "Read committed stops dirty reads; repeatable read also keeps rows stable within a transaction; serializable behaves as if transactions ran one at a time. Sharding spreads data by a key to scale writes but makes cross-shard joins, transactions and rebalancing harder. CQRS separates the write model from read models, often fed by events, which scales reads but adds eventual consistency."
+        },
+        {
+          "question": "General questions about REST APIs and message queues",
+          "source": "Glassdoor: Redis, senior engineer",
+          "url": "https://www.glassdoor.co.in/Interview/Redis-Interview-E928722-RVW43676857.htm",
+          "answer": "REST: resources, HTTP verbs, status codes, statelessness, and idempotent PUT and DELETE. A message queue decouples producers from consumers, buffers load and enables retries; be ready to compare at-least-once and exactly-once delivery and to explain ordering, dead-letter queues and back-pressure."
+        }
+      ]
+    },
+    {
+      "key": "devops",
+      "name": "DevOps & cloud",
+      "questions": [
+        {
+          "question": "Design a CI/CD pipeline that deploys to Kubernetes, handle Terraform deployment failures, and roll back a bad deployment safely",
+          "source": "Glassdoor: DevOps engineer, Oct 2026",
+          "url": "https://www.glassdoor.co.uk/Interview/Anonymous-Interview-E5182641-RVW105840598.htm",
+          "answer": "Stages: commit, build and unit test, security scan, build and push an image, deploy to a test namespace, run integration tests, then promote with a rolling or canary rollout. Roll back with kubectl rollout undo or by redeploying the last good image tag, guarded by readiness probes and an automatic abort on failed health checks. For Terraform failures: read the plan and the error, check state locks and drift, fix and re-run, and never edit state by hand without a backup."
+        },
+        {
+          "question": "How would you troubleshoot a Kubernetes pod stuck in CrashLoopBackOff?",
+          "source": "Glassdoor: DevOps engineer, Oct 2026",
+          "url": "https://www.glassdoor.co.uk/Interview/Anonymous-Interview-E5182641-RVW105840598.htm",
+          "answer": "Run kubectl describe pod and kubectl logs --previous to see why the container exits. Typical causes: an application error or bad config, a missing secret or ConfigMap, a failing liveness probe, an out-of-memory kill (OOMKilled) or a wrong command. Fix the cause, then roll out again."
+        },
+        {
+          "question": "Describe the contents of a Dockerfile; how does a CI/CD pipeline work?",
+          "source": "Glassdoor: Capgemini",
+          "url": "https://www.glassdoor.sg/Interview/Capgemini-Interview-E3803-RVW65735259.htm",
+          "answer": "A Dockerfile lists the base image (FROM), build steps (RUN, COPY), the working directory, the exposed port, environment settings and the start command (CMD or ENTRYPOINT); multi-stage builds keep images small. A CI/CD pipeline automatically builds, tests and deploys every change: CI merges and verifies code, CD releases it to environments."
+        },
+        {
+          "question": "Kubernetes architecture, pods, the components involved, and the purpose of a Service",
+          "source": "Glassdoor: IBM",
+          "url": "https://www.glassdoor.com.br/Entrevista/IBM-Entrevista-E354-RVW98492135.htm",
+          "answer": "The control plane (API server, etcd, scheduler, controller manager) holds the desired state; worker nodes run the kubelet, a container runtime and kube-proxy. A pod is the smallest deployable unit, one or more containers sharing network and storage. A Service gives pods a stable address and DNS name and load-balances across them."
+        }
+      ]
+    },
+    {
+      "key": "secwatch",
+      "name": "Security watch",
+      "questions": [
+        {
+          "question": "What is Spring Security, and how does JWT authentication work?",
+          "source": "Glassdoor: backend Java questions",
+          "url": "https://static.glassdoor.com.mx/Interview/backend-java-developer-interview-questions-SRCH_KO0,22_IP21.htm",
+          "answer": "Spring Security is the framework for authentication and authorisation in Spring apps, built on a chain of filters. With JWT, the client logs in once and receives a signed token; it sends the token on each request, a filter checks the signature and expiry and builds the security context. Keep tokens short-lived, protect the signing secret, and never put sensitive data in the payload."
+        }
+      ]
+    },
+    {
+      "key": "iac",
+      "name": "Terraform & IaC",
+      "questions": [
+        {
+          "question": "Handle Terraform deployment failures",
+          "source": "Glassdoor: DevOps engineer, Oct 2026",
+          "url": "https://www.glassdoor.co.uk/Interview/Anonymous-Interview-E5182641-RVW105840598.htm",
+          "answer": "Read the error and the plan, then check for a state lock or drift. Fix the configuration or the real resource and re-run. After a failed apply, resources already created stay in state, so re-apply or import them rather than deleting state. Back up state before any manual change, and use remote state with locking."
+        }
+      ]
+    },
+    {
+      "key": "cicd",
+      "name": "CI/CD",
+      "questions": [
+        {
+          "question": "Set up CI/CD using Azure DevOps and Docker",
+          "source": "Glassdoor: Accenture",
+          "url": "https://fr.glassdoor.ca/Entretien/Accenture-Entretien-E4138-RVW68416781.htm",
+          "answer": "Create a pipeline that triggers on each push: restore dependencies, build and test, build a Docker image, scan it, push it to a registry, deploy to a test environment and promote to production after approval. Keep secrets in the pipeline secret store, cache dependencies, and keep the pipeline definition in the repository."
+        },
+        {
+          "question": "How does a CI/CD pipeline work?",
+          "source": "Glassdoor: Capgemini",
+          "url": "https://www.glassdoor.sg/Interview/Capgemini-Interview-E3803-RVW65735259.htm",
+          "answer": "Continuous integration merges and verifies every change with an automated build and tests. Continuous delivery or deployment then releases the verified build to environments, often with approvals, rollbacks and monitoring."
+        }
+      ]
+    },
+    {
+      "key": "jpa",
+      "name": "JPA & design",
+      "questions": [
+        {
+          "question": "save() vs persist(), get() vs load(), cascade types and the first-level cache",
+          "source": "Glassdoor: Java developer questions",
+          "url": "https://www.glassdoor.co.in/Interview/java-developer-interview-questions-SRCH_KO0,14_SDRD.htm",
+          "answer": "persist() makes a new entity managed and returns nothing; save() is Hibernate-specific and returns the generated identifier. get() hits the database immediately and returns null if the row is missing; load() returns a lazy proxy and throws when you touch it if the row does not exist. Cascade types (PERSIST, MERGE, REMOVE, ALL and others) pass operations from parent to child. The first-level cache is the per-session persistence context, which keeps one instance per row inside a session."
+        },
+        {
+          "question": "Lazy vs eager loading with a code scenario, and the N+1 query problem",
+          "source": "Glassdoor: Infosys",
+          "url": "https://fr.glassdoor.ca/Entretien/Infosys-Entretien-E7927-RVW88290636.htm",
+          "answer": "Lazy loading fetches related data on first access; eager loads it with the parent. Eager everywhere causes wasted joins, and lazy access outside a session throws LazyInitializationException. The N+1 problem is one query for the parents plus one per child; fix it with a join fetch, an entity graph, batch fetching or a projection."
+        },
+        {
+          "question": "Features of JPA, and optimising queries to avoid repeated database hits",
+          "source": "Glassdoor: Oracle, Mumbai",
+          "url": "https://www.glassdoor.co.in/Interview/Oracle-Interview-E1737-RVW97922437.htm",
+          "answer": "JPA standardises ORM: entities and mappings, the EntityManager, JPQL, the Criteria API, transactions and caching. To avoid repeated database hits: fix N+1 with fetch joins or entity graphs, use pagination and projections, enable batch fetching, and use the second-level or query cache where data rarely changes."
+        },
+        {
+          "question": "Design a URL shortener or a notification service",
+          "source": "Glassdoor: Java developer questions",
+          "url": "https://www.glassdoor.co.in/Interview/java-developer-interview-questions-SRCH_KO0,14_SDRD.htm",
+          "answer": "URL shortener: generate a short ID (base62 of a counter or a hash), store the mapping in a database with a cache in front, redirect with 301 or 302, and plan for collisions, expiry and analytics. Notification service: accept events through a queue, fan out to channels (email, SMS, push), retry with backoff and de-duplicate."
+        },
+        {
+          "question": "Implement a circuit breaker for calls to remote services",
+          "source": "Glassdoor: Wise",
+          "url": "https://www.glassdoor.com/Interview/backend-java-developer-interview-questions-SRCH_KO0,22_SDRD.htm",
+          "answer": "Wrap the remote call and count failures. After a threshold in a time window the breaker opens and calls fail fast, or use a fallback, instead of waiting on a broken service. After a timeout it goes half-open and lets a few trial calls through: success closes it, failure opens it again. In Spring this is commonly done with Resilience4j."
+        }
+      ]
     }
   ]
 };
