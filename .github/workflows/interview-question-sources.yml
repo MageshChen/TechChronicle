@@ -27,16 +27,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/collect_live_interviews.py
-      - name: Commit refreshed snapshot and article links
+      - name: Build local study exports
+        run: node scripts/build_question_bank.js
+      - name: Commit refreshed snapshots, article links, and study exports
         run: |
-          if git diff --quiet -- data/live-interviews.js data/interview-articles.js; then
-            echo "Snapshot unchanged"
+          if git diff --quiet -- data/live-interviews.js data/interview-articles.js QUESTION-BANK.md question-bank.csv question-bank-anki.tsv; then
+            echo "Snapshots and study exports unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/live-interviews.js data/interview-articles.js
-          git commit -m "Refresh live interview snapshot and article links"
+          git add data/live-interviews.js data/interview-articles.js QUESTION-BANK.md question-bank.csv question-bank-anki.tsv
+          git commit -m "Refresh live interview snapshots, article links, and study exports"
           git push
       - name: Upload source report
         if: always()

@@ -163,6 +163,38 @@ function saveReviews(){
  try{localStorage.setItem(progressKey,JSON.stringify(state.reviews));state.storageMessage=''}
  catch(error){state.storageMessage='Revision progress could not be saved in this browser. It will be available only until this tab closes.'}
 }
+function exportProgress(){
+ const payload={app:'TechChronicle',version:1,exportedAt:new Date().toISOString(),reviews:state.reviews};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='techchronicle-revision-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ state.reviewMessage='Progress exported.';render();
+}
+function importProgress(text){
+ try{
+  const parsed=JSON.parse(text),source=parsed&&typeof parsed==='object'&&parsed.reviews&&typeof parsed.reviews==='object'&&!Array.isArray(parsed.reviews)?parsed.reviews:parsed;
+  if(!source||typeof source!=='object'||Array.isArray(source))throw new Error('Invalid file');
+  const items={};let skipped=0;
+  Object.keys(source).forEach(key=>{
+   const item=source[key];
+   if(item&&Number.isFinite(item.dueAt)&&Number.isInteger(item.interval)&&item.interval>=0&&item.interval<reviewIntervals.length){
+    items[key]={dueAt:item.dueAt,interval:item.interval,lastCorrect:typeof item.lastCorrect==='boolean'?item.lastCorrect:null,reviewedAt:Number.isFinite(item.reviewedAt)?item.reviewedAt:null};
+   }else skipped++;
+  });
+  const count=Object.keys(items).length;
+  if(!count&&Object.keys(source).length)throw new Error('No valid entries');
+  state.reviews=items;saveReviews();state.revision={active:false,items:[],index:0,draft:'',revealed:false};
+  state.reviewMessage='Imported '+count+' saved question'+(count===1?'':'s')+(skipped?' ('+skipped+' skipped)':'')+'.';render();
+ }catch(error){state.reviewMessage='Could not import that progress file. Choose a JSON file exported from TechChronicle.';render()}
+}
+function resetProgress(){
+ if(!Object.keys(state.reviews).length){state.reviewMessage='There is no saved progress to reset.';render();return}
+ if(typeof confirm==='function'&&!confirm('Reset all saved interview revision progress?'))return;
+ state.reviews={};saveReviews();state.revision={active:false,items:[],index:0,draft:'',revealed:false};
+ state.reviewMessage='Revision progress was reset.';render();
+}
 function addToReview(question){
  const id=questionId(question);
  if(!state.reviews[id])state.reviews[id]={dueAt:Date.now(),interval:0,lastCorrect:null,reviewedAt:null};
@@ -310,10 +342,22 @@ function renderRevise(){
    }
    view.append(card);progressNotice();return;
  }
- const due=dueQuestions(),dueCard=el('div',undefined,'card');dueCard.append(el('h3','Due now'),el('p',due.length?due.length+' questions are ready for review.':'No questions are due right now.','muted'));
+ const due=dueQuestions(),savedCount=Object.keys(state.reviews).length,dueCard=el('div',undefined,'card');dueCard.append(el('h3','Due now'),el('p',due.length?due.length+' questions are ready for review.':'No questions are due right now.','muted'));
+ dueCard.append(el('p','Saved: '+savedCount+' question'+(savedCount===1?'':'s')+' · Due now: '+due.length,'progress-note'));
  const start=el('button',due.length?'Start revision ('+Math.min(due.length,6)+')':'Start revision');start.type='button';start.className='primary';start.disabled=!due.length;start.onclick=startRevision;dueCard.append(start);
- if(!allQuestions.some(question=>state.reviews[questionId(question)]))dueCard.append(el('p','Add a question from Learn or Explore to begin.','progress-note'));
+ if(!savedCount)dueCard.append(el('p','Add a question from Learn or Explore to begin.','progress-note'));
  view.append(dueCard);
+ const manage=el('section',undefined,'card');manage.append(el('h3','Study progress'),el('p','Progress is saved in this browser. Export a backup or import it on another device.','muted'));
+ const manageActions=el('div',undefined,'review-actions'),exportButton=el('button','Export progress'),importButton=el('button','Import progress'),resetButton=el('button','Reset progress');
+ exportButton.type='button';importButton.type='button';resetButton.type='button';
+ exportButton.onclick=exportProgress;resetButton.onclick=resetProgress;
+ const fileInput=el('input');fileInput.type='file';fileInput.accept='application/json,.json';fileInput.hidden=true;
+ importButton.onclick=()=>fileInput.click();
+ fileInput.onchange=async()=>{
+  const file=fileInput.files&&fileInput.files[0];if(!file)return;
+  try{const text=await file.text();fileInput.value='';importProgress(text)}catch(error){fileInput.value='';state.reviewMessage='Could not read that progress file.';render()}
+ };
+ manageActions.append(exportButton,importButton,resetButton);manage.append(manageActions,fileInput);view.append(manage);
  const weak=allQuestions.filter(question=>state.reviews[questionId(question)]&&state.reviews[questionId(question)].lastCorrect===false);
  if(weak.length){const section=el('section'),title=el('h3','Needs more practice');section.append(title);weak.forEach(question=>{const row=el('p',question.topic+': '+question.question);section.append(row)});view.append(section)}
  const upcoming=allQuestions.filter(question=>state.reviews[questionId(question)]&&state.reviews[questionId(question)].dueAt>Date.now()).sort((a,b)=>state.reviews[questionId(a)].dueAt-state.reviews[questionId(b)].dueAt).slice(0,8);
@@ -603,6 +647,13 @@ document.getElementById('explore-tab').onclick=()=>setMode('explore');
 document.getElementById('revise-tab').onclick=()=>setMode('revise');
 document.getElementById('live-tab').onclick=()=>setMode('live');
 document.getElementById('articles-tab').onclick=()=>setMode('articles');
+const tabButtons=[...document.querySelectorAll('#sub [role="tab"]')];
+tabButtons.forEach((button,index)=>button.addEventListener('keydown',event=>{
+ if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ const next=event.key==='Home'?0:event.key==='End'?tabButtons.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;
+ tabButtons[next].focus();tabButtons[next].click();
+}));
 if(!Array.isArray(groups)||!groups.length){view.textContent='Interview questions could not be loaded. Check data/interviews.js and reload this page.'}
 else render();
 </script>
