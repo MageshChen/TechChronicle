@@ -1,7 +1,8 @@
+import json
 import unittest
 from datetime import datetime, timezone
 
-from scripts.collect_interview_question_sources import parse_feed, render_report
+from scripts.collect_interview_question_sources import parse_feed, render_articles, render_report
 
 
 class InterviewQuestionSourceTests(unittest.TestCase):
@@ -58,6 +59,29 @@ class InterviewQuestionSourceTests(unittest.TestCase):
         self.assertIn("does not modify the curated question bank", report)
         self.assertIn("return noisy results", report)
         self.assertIn("No recent matches found.", report)
+
+    def test_articles_snapshot_is_valid_javascript_data(self):
+        results = {
+            "Java": [
+                {
+                    "topic": "Java",
+                    "title": "Java interview questions for 2027",
+                    "url": "https://example.com/java",
+                    "source": "Example Daily",
+                    "published": datetime(2027, 1, 1, 12, 0, tzinfo=timezone.utc),
+                }
+            ]
+        }
+        errors = {"Spring": "URLError: offline"}
+
+        script = render_articles(results, errors, datetime(2027, 1, 2, tzinfo=timezone.utc))
+        prefix = "window.DATA = window.DATA || {};\nDATA.interviewArticles = "
+        self.assertTrue(script.startswith(prefix))
+        payload = json.loads(script[len(prefix) :].rstrip().removesuffix(";"))
+        self.assertEqual(payload["windowDays"], 30)
+        self.assertEqual(payload["topics"]["java"]["items"][0]["published"], "2027-01-01")
+        self.assertEqual(payload["topics"]["react"]["items"], [])
+        self.assertEqual(payload["topics"]["spring"]["error"], "URLError: offline")
 
 
 if __name__ == "__main__":

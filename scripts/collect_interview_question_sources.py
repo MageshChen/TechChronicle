@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
+import json
 import re
 import sys
 from urllib.error import URLError
@@ -14,10 +15,12 @@ import xml.etree.ElementTree as ET
 
 
 TOPICS = ("Java", "Spring", "Python", "Angular", "React", "Android", "AWS", "Linux", "Struts")
+TOPIC_KEYS = {"Java": "java", "Spring": "spring", "Python": "python", "Angular": "angular", "React": "react", "Android": "android", "AWS": "aws", "Linux": "linux", "Struts": "struts"}
 WINDOW_DAYS = 30
 MAX_RESULTS_PER_TOPIC = 8
 TIMEOUT_SECONDS = 20
 OUTPUT_PATH = Path("output/interview-question-sources.md")
+ARTICLES_PATH = Path("data/interview-articles.js")
 
 
 def _clean(value):
@@ -148,6 +151,34 @@ def render_report(results, errors, generated_at=None):
     return "\n".join(lines)
 
 
+def render_articles(results, errors, generated_at=None):
+    """Build the JavaScript snapshot shown on the Interview prep page."""
+    generated_at = generated_at or datetime.now(timezone.utc)
+    topics = {}
+    for topic in TOPICS:
+        items = []
+        for item in results.get(topic, []):
+            published = item.get("published")
+            items.append(
+                {
+                    "title": item["title"],
+                    "url": item["url"],
+                    "source": item["source"],
+                    "published": published.strftime("%Y-%m-%d") if published else None,
+                }
+            )
+        entry = {"name": topic, "items": items}
+        if topic in errors:
+            entry["error"] = _clean(errors[topic])
+        topics[TOPIC_KEYS[topic]] = entry
+    payload = {
+        "generatedAt": generated_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "windowDays": WINDOW_DAYS,
+        "topics": topics,
+    }
+    return "window.DATA = window.DATA || {};\nDATA.interviewArticles = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+
 def main():
     results = {}
     errors = {}
@@ -157,9 +188,17 @@ def main():
         except (ET.ParseError, URLError, TimeoutError, OSError, ValueError) as error:
             errors[topic] = f"{type(error).__name__}: {_clean(str(error))}"
 
+    generated_at = datetime.now(timezone.utc)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(render_report(results, errors), encoding="utf-8")
-    print(f"Wrote {OUTPUT_PATH} with {sum(len(items) for items in results.values())} recent links.")
+    OUTPUT_PATH.write_text(render_report(results, errors, generated_at), encoding="utf-8")
+    total = sum(len(items) for items in results.values())
+    print(f"Wrote {OUTPUT_PATH} with {total} recent links.")
+    if any(topic in results for topic in TOPICS):
+        ARTICLES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        ARTICLES_PATH.write_text(render_articles(results, errors, generated_at), encoding="utf-8")
+        print(f"Wrote {ARTICLES_PATH} generated at {generated_at.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')} with {total} links.")
+    else:
+        print(f"No article feeds succeeded; keeping existing {ARTICLES_PATH}.", file=sys.stderr)
     for topic, error in errors.items():
         print(f"{topic}: {error}", file=sys.stderr)
     return 1 if len(errors) == len(TOPICS) else 0

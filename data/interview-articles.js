@@ -1,0 +1,2 @@
+window.DATA = window.DATA || {};
+DATA.interviewArticles = {"generatedAt":"2027-01-02T09:35:37.000Z","windowDays":30,"topics":{"java":{"name":"Java","items":[]},"spring":{"name":"Spring","items":[]},"python":{"name":"Python","items":[]},"angular":{"name":"Angular","items":[]},"react":{"name":"React","items":[]},"android":{"name":"Android","items":[]},"aws":{"name":"AWS","items":[]},"linux":{"name":"Linux","items":[]},"struts":{"name":"Struts","items":[]}}};

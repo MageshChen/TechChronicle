@@ -65,6 +65,15 @@ p{margin:8px 0}
 .progress-note{color:var(--mu);font-size:.9rem}
 .review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .review-actions .primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.live-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}
+.live-controls>div{flex:1;min-width:180px}
+.live-controls label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.live-status{font-size:.9rem;color:var(--mu);margin:6px 0 12px}
+.live-section{margin:18px 0}
+.live-section h3{margin-bottom:4px}
+.live-item{margin:10px 0}
+.live-item h3{font-size:1rem;margin:4px 0}
+.live-item .meta{color:var(--mu);font-size:.88rem;margin:4px 0}
 @media(max-width:520px){main{padding:12px 12px 40px}.brand h1{font-size:1.5rem}.brand .sub{font-size:.8rem}.card{padding:14px;margin:10px 0}.back{font-size:.88rem}}
 </style>
 </head>
@@ -82,6 +91,8 @@ p{margin:8px 0}
     <button id="learn-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Learn</button>
     <button id="explore-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Explore</button>
     <button id="revise-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Revise</button>
+    <button id="live-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Live</button>
+    <button id="articles-tab" type="button" role="tab" aria-selected="false" aria-controls="view">Articles</button>
   </nav>
   <form class="global-search" action="https://www.google.com/search" method="get">
     <label for="general-query">General web search</label>
@@ -99,6 +110,8 @@ p{margin:8px 0}
 <section id="view" role="tabpanel" aria-labelledby="interviews-tab" tabindex="0"></section>
 </main>
 <script src="data/interviews.js"></script>
+<script src="data/live-interviews.js"></script>
+<script src="data/interview-articles.js"></script>
 <script>
 const groups=window.DATA?.interviews?.questionSets;
 const view=document.getElementById('view');
@@ -139,7 +152,7 @@ function loadReviews(){
  }catch(error){return{items:{},message:'Saved revision progress could not be read. New progress will stay in this tab.'}}
 }
 const savedReviews=loadReviews();
-const state={mode:'interviews',query:'',topic:'all',index:-1,question:null,answer:'',revealed:false,learnTopic:'all',learnQuery:'',level:'Interview',reviews:savedReviews.items,reviewMessage:'',revision:{active:false,items:[],index:0,draft:'',revealed:false},storageMessage:savedReviews.message};
+const state={mode:'interviews',query:'',topic:'all',index:-1,question:null,answer:'',revealed:false,learnTopic:'all',learnQuery:'',level:'Interview',articlesTopic:'all',reviews:savedReviews.items,reviewMessage:'',revision:{active:false,items:[],index:0,draft:'',revealed:false},storageMessage:savedReviews.message};
 const allQuestions=(groups||[]).flatMap(group=>group.questions.map(question=>({...question,topic:group.name,key:group.key})));
 function normalize(value){return String(value||'').toLowerCase().replace(/\s+/g,' ').trim()}
 function questionId(question){return question.key+':'+normalize(question.question)}
@@ -154,7 +167,7 @@ function addToReview(question){
 }
 function progressNotice(){if(state.storageMessage)view.append(el('p',state.storageMessage,'progress-note'))}
 function sourceLink(question){try{const url=new URL(question.url);if(url.protocol!=='https:')return null;const link=el('a',question.source||url.hostname,'source');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';return link}catch{return null}}
-function setMode(mode){state.mode=mode;['interviews','mock','learn','explore','revise'].forEach(name=>document.getElementById((name==='interviews'?'interviews':name)+'-tab').setAttribute('aria-selected',String(mode===name)));view.setAttribute('aria-labelledby',mode==='mock'?'mock-tab':mode==='learn'?'learn-tab':mode==='explore'?'explore-tab':mode==='revise'?'revise-tab':'interviews-tab');render()}
+function setMode(mode){state.mode=mode;['interviews','mock','learn','explore','revise','live','articles'].forEach(name=>document.getElementById(name+'-tab').setAttribute('aria-selected',String(mode===name)));view.setAttribute('aria-labelledby',mode==='mock'?'mock-tab':mode==='learn'?'learn-tab':mode==='explore'?'explore-tab':mode==='revise'?'revise-tab':mode==='live'?'live-tab':mode==='articles'?'articles-tab':'interviews-tab');render()}
 function renderInterviews(){
  const heading=el('h2','Interview questions');
  const intro=el('p','Browse question themes and candidate-reported prompts. Open a question to review a sample answer and its source.','muted');
@@ -162,15 +175,13 @@ function renderInterviews(){
  const search=el('input');search.type='search';search.id='question-search';search.placeholder='Filter curated interview questions';search.value=state.query;
  const controls=el('div',undefined,'controls');controls.append(label,search);
  const count=el('p',undefined,'muted'),list=el('div');
- function fillQuestions(){
+ function fillQuestions(delay){
    const query=normalize(search.value),matched=groups.map(group=>({...group,questions:group.questions.filter(question=>(state.topic==='all'||state.topic===group.key)&&(!query||normalize(group.name+' '+question.question).includes(query)))})).filter(group=>group.questions.length);
    const total=matched.reduce((sum,group)=>sum+group.questions.length,0);count.textContent=query?total+' matching questions':total+' questions across '+groups.length+' topics';
    list.replaceChildren();
    if(!total){
-     list.append(el('p','No questions match this curated search. Search the web for interview questions on this topic.','muted'));
-     const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web);return;
-   }
-   matched.forEach(group=>{
+     list.append(el('p','No questions match this curated search. Showing live Stack Overflow results below.','muted'));
+   }else matched.forEach(group=>{
      const section=el('section'),title=el('h3',group.name);section.append(title);
      group.questions.forEach(question=>{
        const item=el('article',undefined,'card question'),prompt=el('h3',question.question),answer=el('details'),summary=el('summary','Review sample answer');
@@ -179,9 +190,12 @@ function renderInterviews(){
      });
      list.append(section);
    });
+   const liveBox=el('section',undefined,'live-section');liveBox.id='interviews-live';list.append(liveBox);
+   ensureLiveSearch('interviews',state.topic,search.value,liveBox,()=>drawLiveSearchBox(liveBox,'interviews',search.value,state.topic),delay?400:0);
+   if(search.value.trim()){const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web)}
  }
- search.oninput=()=>{state.query=search.value;fillQuestions()};
- fillQuestions();view.append(heading,intro,controls,count,list);progressNotice();
+ search.oninput=()=>{state.query=search.value;fillQuestions(true)};
+ fillQuestions(false);view.append(heading,intro);const notice=previewNetworkNotice();if(notice)view.append(notice);view.append(controls,count,list);progressNotice();
 }
 function questionsForTopic(){return state.topic==='all'?allQuestions:allQuestions.filter(question=>question.key===state.topic)}
 function nextQuestion(){const pool=questionsForTopic();if(!pool.length)return;state.index=(state.index+1)%pool.length;state.question=pool[state.index];state.answer='';state.revealed=false;render()}
@@ -204,39 +218,39 @@ function renderMock(){
  view.append(prompt);progressNotice();
 }
 function renderLearn(){
- const heading=el('h2','Learn'),intro=el('p','Build an answer from the curated interview question bank. Pick a topic and practice depth; sample answers and sources work without an AI connection.','muted');
+ const heading=el('h2','Learn'),intro=el('p','Build an answer from the curated question bank, with live Stack Overflow results when you search or pick a topic. Sample answers for curated questions work without an AI connection.','muted');
  const controls=el('div',undefined,'controls'),topicLabel=el('label','Topic');topicLabel.htmlFor='learn-topic';
  const topicSelect=el('select');topicSelect.id='learn-topic';topicSelect.setAttribute('aria-label','Learning topic');
  [['all','All topics'],...groups.map(group=>[group.key,group.name])].forEach(([key,name])=>{const option=el('option',name);option.value=key;topicSelect.append(option)});
- topicSelect.value=state.learnTopic;topicSelect.onchange=()=>{state.learnTopic=topicSelect.value;fillQuestions()};
- const searchLabel=el('label','Search the curated question bank');searchLabel.htmlFor='learn-search';
- const search=el('input');search.type='search';search.id='learn-search';search.placeholder='Search curated interview questions';search.value=state.learnQuery;
+ topicSelect.value=state.learnTopic;topicSelect.onchange=()=>{state.learnTopic=topicSelect.value;fillQuestions(false)};
+ const searchLabel=el('label','Search questions');searchLabel.htmlFor='learn-search';
+ const search=el('input');search.type='search';search.id='learn-search';search.placeholder='Search curated or live questions, e.g. Text Block';search.value=state.learnQuery;
  const levelLabel=el('label','Practice depth');levelLabel.htmlFor='learn-level';
  const level=el('select');level.id='learn-level';['Beginner','Intermediate','Advanced','Interview'].forEach(name=>{const option=el('option',name==='Interview'?'Interview mode':name);option.value=name;level.append(option)});
  level.value=state.level;level.onchange=()=>{state.level=level.value;guidance.textContent=levelGuidance[state.level]};
  const guidance=el('p',levelGuidance[state.level],'progress-note');
  const count=el('p',undefined,'muted'),list=el('div');
- function fillQuestions(){
+ function fillQuestions(delay){
    const query=normalize(search.value);
    const matched=allQuestions.filter(question=>(state.learnTopic==='all'||question.key===state.learnTopic)&&(!query||normalize(question.topic+' '+question.question+' '+question.answer).includes(query)));
    count.textContent=matched.length+' curated '+(matched.length===1?'question':'questions');
    list.replaceChildren();
    if(!matched.length){
-     list.append(el('p','No matching lesson in this question bank. Search the web for current interview questions on this topic.','muted'));
-     if(search.value.trim()){const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web)}
-     return;
-   }
-   matched.forEach(question=>{
+     list.append(el('p','No matching curated question. Showing live Stack Overflow results below.','muted'));
+   }else matched.forEach(question=>{
      const item=el('article',undefined,'card question'),topic=el('span',question.topic,'topic'),prompt=el('h3',question.question),answer=el('details'),summary=el('summary','Review sample answer');
      answer.append(summary,el('p',question.answer||'No sample answer is available.'));
      const actions=el('div',undefined,'path-actions'),save=el('button',state.reviews[questionId(question)]?'In revision':'Add to revision');
      save.type='button';save.disabled=Boolean(state.reviews[questionId(question)]);save.onclick=()=>addToReview(question);
      actions.append(save);item.append(topic,prompt,answer);const source=sourceLink(question);if(source)item.append(source);item.append(actions);list.append(item);
    });
+   const liveBox=el('section',undefined,'live-section');liveBox.id='learn-live';list.append(liveBox);
+   ensureLiveSearch('learn',state.learnTopic,search.value,liveBox,()=>drawLiveSearchBox(liveBox,'learn',search.value,state.learnTopic),delay?450:0);
+   if(search.value.trim()){const web=el('button','Search web for interview questions');web.type='button';web.onclick=()=>searchWeb(search.value,true);list.append(web)}
  }
- search.oninput=()=>{state.learnQuery=search.value;fillQuestions()};
+ search.oninput=()=>{state.learnQuery=search.value;fillQuestions(true)};
  controls.append(topicLabel,topicSelect,searchLabel,search,levelLabel,level,guidance);
- fillQuestions();view.append(heading,intro,controls,count,list);progressNotice();
+ fillQuestions(false);view.append(heading,intro);const notice=previewNetworkNotice();if(notice)view.append(notice);view.append(controls,count,list);progressNotice();
 }
 function renderExplore(){
  const heading=el('h2','Explore'),intro=el('p','Follow an interview-prep path by technology. Each path is built from the sourced questions already in TechChronicle.','muted');
@@ -303,12 +317,240 @@ function renderRevise(){
  if(upcoming.length){const section=el('section'),title=el('h3','Coming up');section.append(title);upcoming.forEach(question=>section.append(el('p',question.topic+': '+new Date(state.reviews[questionId(question)].dueAt).toLocaleDateString([],{day:'numeric',month:'short'}))));view.append(section)}
  view.append(el('p','Review intervals: 1, 3, 7, 14, 30, then 60 days for questions you know; difficult questions return in 1 day.','progress-note'));progressNotice();
 }
-function render(){view.replaceChildren();if(state.mode==='mock')renderMock();else if(state.mode==='learn')renderLearn();else if(state.mode==='explore')renderExplore();else if(state.mode==='revise')renderRevise();else renderInterviews()}
+const liveTopics=[
+ {key:'java',name:'Java',tag:'java'},
+ {key:'spring',name:'Spring',tag:'spring-boot'},
+ {key:'python',name:'Python',tag:'python'},
+ {key:'angular',name:'Angular',tag:'angular'},
+ {key:'react',name:'React',tag:'reactjs'},
+ {key:'android',name:'Android',tag:'android'},
+ {key:'aws',name:'AWS',tag:'amazon-web-services'},
+ {key:'linux',name:'Linux',tag:'linux'},
+ {key:'struts',name:'Struts',tag:'struts2'}
+];
+const live={topic:'java',loading:false,sources:null,fetchedAt:0,usedSnapshot:false,snapshotAt:0,cache:{}};
+const liveCacheMs=10*60*1000;
+function decodeEntities(value){const t=document.createElement('textarea');t.innerHTML=String(value||'');return t.value}
+function safeHttps(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:null}catch{return null}}
+function topicMatches(text,topic){
+ const t=normalize(text),terms=[normalize(topic.name),normalize(topic.tag)];
+ if(topic.key==='spring')terms.push('spring');
+ return terms.some(term=>new RegExp('(^|[^a-z0-9])'+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test(t));
+}
+async function fetchStackOverflow(topic){
+ const params=new URLSearchParams({order:'desc',sort:'creation',title:'interview',tagged:topic.tag,site:'stackoverflow',pagesize:'8'});
+ const response=await fetch('https://api.stackexchange.com/2.3/search/advanced?'+params);
+ if(!response.ok)throw new Error('Stack Overflow returned '+response.status);
+ const data=await response.json();
+ return (data.items||[]).map(item=>({title:decodeEntities(item.title),url:item.link,date:item.creation_date?new Date(item.creation_date*1000):null,meta:[item.score+' votes',(item.answer_count||0)+' answers',(item.tags||[]).slice(0,3).join(', ')].filter(Boolean).join(' · ')}));
+}
+const liveSearchCache=new Map();
+const liveSearchMaxAge=5*60*1000;
+const liveSearchSlots={learn:{seq:0,timer:null,key:'',loading:false,items:[],error:'',fetchedAt:0,snapshot:false,snapshotAt:'',redraw:null},interviews:{seq:0,timer:null,key:'',loading:false,items:[],error:'',fetchedAt:0,snapshot:false,snapshotAt:'',redraw:null}};
+function liveSnapshot(){const snapshot=window.DATA&&window.DATA.liveInterviews;return snapshot&&snapshot.topics?snapshot:null}
+function snapshotSearchItems(topicKey,query){
+ const snapshot=liveSnapshot();if(!snapshot)return{items:[],generatedAt:''};
+ const topicKeys=topicKey==='all'?Object.keys(snapshot.topics||{}):[topicKey];
+ const terms=normalize(query).split(' ').filter(term=>term.length>=2),seen=new Set(),items=[];
+ topicKeys.forEach(key=>{const topic=snapshot.topics[key];if(!topic)return;(topic.sources||[]).forEach(source=>(source.items||[]).forEach(item=>{
+   const url=safeHttps(item.url);if(!url||seen.has(url))return;
+   const text=normalize((topic.name||'')+' '+(item.title||'')+' '+(item.meta||''));
+   if(terms.length&&!terms.every(term=>text.includes(term)))return;
+   seen.add(url);items.push({...item,url:url,date:item.date?new Date(item.date):null});
+ }))});
+ return{items:items,generatedAt:snapshot.generatedAt};
+}
+function liveSnapshotForTopic(topicKey){const snapshot=liveSnapshot(),topic=snapshot&&snapshot.topics&&snapshot.topics[topicKey];return topic?{generatedAt:snapshot.generatedAt,sources:topic.sources||[]}:null}
+function previewNetworkNotice(){if(location.protocol!=='oc-preview:')return null;return el('p','This embedded preview blocks external network requests. Live search works when interviews.html is opened in Chrome or Edge; the Live tab falls back to a bundled snapshot.','progress-note')}
+function cleanLiveQuery(value){return String(value||'').replace(/\binterview\s+questions?\b/ig,' ').replace(/\s+/g,' ').trim()}
+async function fetchStackOverflowSearch(query,topicKey){
+ const topic=liveTopics.find(item=>item.key===topicKey),cleaned=cleanLiveQuery(query);
+ const params=new URLSearchParams({order:'desc',site:'stackoverflow',pagesize:'8'});
+ if(cleaned){params.set('q',cleaned);params.set('sort','relevance')}else{params.set('sort','votes')}
+ if(topic)params.set('tagged',topic.tag);
+ const response=await fetch('https://api.stackexchange.com/2.3/search/advanced?'+params);
+ if(!response.ok)throw new Error('Stack Overflow returned '+response.status);
+ const data=await response.json();
+ return (data.items||[]).map(item=>({title:decodeEntities(item.title),url:item.link,date:item.creation_date?new Date(item.creation_date*1000):null,meta:[item.score+' votes',(item.answer_count||0)+' answers',(item.tags||[]).slice(0,3).join(', ')].filter(Boolean).join(' · ')}));
+}
+function liveSearchNeeded(topicKey,query){const cleaned=cleanLiveQuery(query);return cleaned.length>=2||(topicKey!=='all'&&cleaned.length===0)}
+function ensureLiveSearch(slotName,topicKey,query,box,redraw,delay){
+ const slot=liveSearchSlots[slotName];
+ slot.redraw=()=>{if(box.isConnected)redraw()};
+ const q=String(query||'').trim(),cleaned=cleanLiveQuery(q);
+ if(!liveSearchNeeded(topicKey,q)){clearTimeout(slot.timer);slot.seq++;slot.key='';slot.loading=false;slot.items=[];slot.error='';slot.fetchedAt=0;slot.snapshot=false;slot.snapshotAt='';box.hidden=true;box.replaceChildren();return}
+ const key=topicKey+'|'+normalize(cleaned),cached=liveSearchCache.get(key);
+ if(cached&&Date.now()-cached.fetchedAt<liveSearchMaxAge){clearTimeout(slot.timer);slot.seq++;slot.key=key;slot.loading=false;slot.items=cached.items;slot.error='';slot.fetchedAt=cached.fetchedAt;slot.snapshot=Boolean(cached.snapshot);slot.snapshotAt=cached.snapshotAt||'';redraw();return}
+ if(slot.key===key&&slot.loading){redraw();return}
+ clearTimeout(slot.timer);
+ const seq=++slot.seq;
+ slot.key=key;slot.loading=true;slot.items=[];slot.error='';slot.fetchedAt=0;slot.snapshot=false;slot.snapshotAt='';
+ redraw();
+ const run=async()=>{
+  try{
+   const items=await fetchStackOverflowSearch(q,topicKey);
+   if(seq!==slot.seq)return;
+   const fetchedAt=Date.now();
+   liveSearchCache.set(key,{items:items,fetchedAt:fetchedAt,snapshot:false,snapshotAt:''});
+   slot.loading=false;slot.items=items;slot.error='';slot.fetchedAt=fetchedAt;slot.snapshot=false;slot.snapshotAt='';
+  }catch(error){
+   if(seq!==slot.seq)return;
+   const fallback=snapshotSearchItems(topicKey,q);
+   if(fallback.items.length){
+     liveSearchCache.set(key,{items:fallback.items.slice(0,8),fetchedAt:Date.now(),snapshot:true,snapshotAt:fallback.generatedAt});
+     slot.loading=false;slot.items=fallback.items.slice(0,8);slot.error='';slot.fetchedAt=Date.now();slot.snapshot=true;slot.snapshotAt=fallback.generatedAt;
+   }else{
+     slot.loading=false;slot.items=[];slot.error=error&&error.message?error.message:String(error);slot.fetchedAt=0;slot.snapshot=false;slot.snapshotAt='';
+   }
+  }
+  if(slot.redraw)slot.redraw();
+ };
+ if(delay)slot.timer=setTimeout(run,delay);else run();
+}
+function drawLiveSearchBox(box,slotName,query,topicKey){
+ const slot=liveSearchSlots[slotName],topic=liveTopics.find(item=>item.key===topicKey),cleaned=cleanLiveQuery(query);
+ box.hidden=false;box.replaceChildren();
+ const heading=cleaned?'Live Stack Overflow results for “'+cleaned+'”'+(topic?' in '+topic.name:''):'Top '+topic.name+' questions on Stack Overflow';
+ const intro=slot.snapshot?'These matches come from the bundled saved snapshot because live Stack Overflow requests are blocked in this preview.':'Fetched live from Stack Overflow. These community questions are not curated or verified interview answers.';
+ box.append(el('h3',heading),el('p',intro,'live-status'));
+ if(slot.loading){box.append(el('p','Fetching live questions…','live-status'));return}
+ if(slot.error){
+   const hint=location.protocol==='oc-preview:'?' Embedded previews block external requests; open interviews.html in Chrome or Edge for live search.':'';
+   box.append(el('p','Could not load live questions: '+slot.error+'.'+hint,'live-status'));return;
+ }
+ if(!slot.items.length){box.append(el('p','No live questions found for this search.','muted'));return}
+ const updated=slot.snapshot&&slot.snapshotAt?' · snapshot from '+new Date(slot.snapshotAt).toLocaleDateString([],{day:'numeric',month:'short'}):'';
+ box.append(el('p',slot.items.length+' live questions'+updated,'live-status'));
+ slot.items.forEach(item=>{
+  const url=safeHttps(item.url);if(!url)return;
+  const card=el('article',undefined,'card live-item');
+  card.append(el('span',topic?topic.name:'Stack Overflow','topic'),el('h3',item.title));
+  if(item.meta)card.append(el('p',item.meta,'meta'));
+  const date=item.date?new Date(item.date):null;
+  if(date&&!isNaN(date))card.append(el('span',date.toISOString().slice(0,10)+' · ','live-status'));
+  const link=el('a','Open on Stack Overflow','source');link.href=url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);box.append(card);
+ });
+}
+async function fetchGitHub(topic){
+ const q=encodeURIComponent(topic.name+' interview in:name,description');
+ const response=await fetch('https://api.github.com/search/repositories?q='+q+'&sort=stars&order=desc&per_page=10');
+ if(response.status===403||response.status===429)throw new Error('GitHub rate limit reached');
+ if(!response.ok)throw new Error('GitHub returned '+response.status);
+ const data=await response.json();
+ return (data.items||[]).filter(item=>{const text=(item.name||'')+' '+(item.description||'');return /interview/i.test(text)&&topicMatches(text,topic)}).slice(0,5).map(item=>({title:item.full_name,url:item.html_url,date:item.pushed_at?new Date(item.pushed_at):null,meta:'★ '+item.stargazers_count+(item.description?' · '+item.description:'')}));
+}
+async function fetchHackerNews(topic){
+ const response=await fetch('https://hn.algolia.com/api/v1/search_by_date?query='+encodeURIComponent(topic.name+' interview')+'&tags=story&hitsPerPage=30');
+ if(!response.ok)throw new Error('Hacker News returned '+response.status);
+ const data=await response.json();
+ return (data.hits||[]).filter(hit=>/interview/i.test(hit.title||'')&&!/interview with\b/i.test(hit.title||'')&&topicMatches(hit.title||'',topic)).slice(0,5).map(hit=>({title:hit.title,url:hit.url||('https://news.ycombinator.com/item?id='+hit.objectID),date:hit.created_at?new Date(hit.created_at):null,meta:(hit.points||0)+' points · '+(hit.num_comments||0)+' comments'}));
+}
+async function loadLive(topicKey,force){
+ const topic=liveTopics.find(item=>item.key===topicKey)||liveTopics[0];
+ live.topic=topic.key;
+ const cached=live.cache[topic.key];
+ if(!force&&cached&&Date.now()-cached.fetchedAt<liveCacheMs){live.sources=cached.sources;live.fetchedAt=cached.fetchedAt;live.loading=false;live.usedSnapshot=Boolean(cached.usedSnapshot);live.snapshotAt=cached.snapshotAt||0;if(state.mode==='live')render();return}
+ live.loading=true;live.sources=null;live.fetchedAt=0;live.usedSnapshot=false;live.snapshotAt=0;if(state.mode==='live')render();
+ const settle=promise=>promise.then(items=>({items:items,error:''}),error=>({items:[],error:error&&error.message?error.message:String(error)}));
+ const [so,gh,hn]=await Promise.all([settle(fetchStackOverflow(topic)),settle(fetchGitHub(topic)),settle(fetchHackerNews(topic))]);
+ if(live.topic!==topic.key)return;
+ const snapshot=liveSnapshotForTopic(topic.key);
+ let usedSnapshot=false;
+ const sources=[{label:'Stack Overflow questions',...so},{label:'GitHub repositories',...gh},{label:'Hacker News discussions',...hn}].map(source=>{
+   if(!source.error||!snapshot)return source;
+   const saved=snapshot.sources.find(item=>item.label===source.label);
+   if(!saved||saved.error)return source;
+   usedSnapshot=true;return{label:source.label,items:saved.items||[],error:'',fallback:true};
+ });
+ live.sources=sources;live.loading=false;live.fetchedAt=Date.now();live.usedSnapshot=usedSnapshot;live.snapshotAt=usedSnapshot&&snapshot?(Date.parse(snapshot.generatedAt)||Date.now()):0;
+ live.cache[topic.key]={sources:live.sources,fetchedAt:live.fetchedAt,usedSnapshot:live.usedSnapshot,snapshotAt:live.snapshotAt};
+ if(state.mode==='live')render();
+}
+function renderLive(){
+ const heading=el('h2','Live interview questions');
+ const intro=el('p','Fetch recent interview questions, repositories and discussions from public sources. Results come straight from third-party APIs and are not curated or verified.','muted');
+ const controls=el('div',undefined,'live-controls');
+ const topicWrap=el('div'),topicLabel=el('label','Topic');topicLabel.htmlFor='live-topic';
+ const topicSelect=el('select');topicSelect.id='live-topic';
+ liveTopics.forEach(topic=>{const option=el('option',topic.name);option.value=topic.key;topicSelect.append(option)});
+ topicSelect.value=live.topic;topicSelect.onchange=()=>loadLive(topicSelect.value,false);
+ topicWrap.append(topicLabel,topicSelect);
+ const refresh=el('button','Refresh','primary');refresh.type='button';refresh.disabled=live.loading;refresh.onclick=()=>loadLive(live.topic,true);
+ controls.append(topicWrap,refresh);
+ view.append(heading,intro,controls);
+ if(live.loading){view.append(el('p','Fetching from Stack Overflow, GitHub and Hacker News…','live-status'));return}
+ if(!live.sources){view.append(el('p','Choose a topic and select Refresh to fetch live questions.','live-status'));loadLive(live.topic,false);return}
+ if(live.usedSnapshot){view.append(el('p','Live services could not be reached from this browser. Showing the bundled snapshot generated '+new Date(live.snapshotAt).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'; Refresh retries the live APIs.','live-status'))}
+ else{view.append(el('p','Updated '+new Date(live.fetchedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · cached for 10 minutes.','live-status'))}
+ const currentTopic=(liveTopics.find(topic=>topic.key===live.topic)||liveTopics[0]).name;
+ live.sources.forEach(source=>{
+   const section=el('section',undefined,'live-section');section.append(el('h3',source.label));
+   if(source.error)section.append(el('p','Could not load: '+source.error,'live-status'));
+   else if(!source.items.length)section.append(el('p','No recent results found for this topic.','muted'));
+   else if(source.fallback)section.append(el('p','From the bundled snapshot because the live request failed.','live-status'));
+   source.items.forEach(item=>{
+     const url=safeHttps(item.url);if(!url)return;
+     const card=el('article',undefined,'card live-item');
+     card.append(el('span',currentTopic,'topic'),el('h3',item.title));
+     if(item.meta)card.append(el('p',item.meta,'meta'));
+     const date=item.date?new Date(item.date):null;
+     if(date&&!isNaN(date))card.append(el('span',date.toISOString().slice(0,10)+' · ','live-status'));
+     const link=el('a','Open source','source');link.href=url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);section.append(card);
+   });
+   view.append(section);
+ });
+ const snapshot=liveSnapshot(),snapshotDate=snapshot&&snapshot.generatedAt?new Date(snapshot.generatedAt).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}):'not available';
+ view.append(el('p','Live results use the public Stack Overflow, GitHub and HN Algolia APIs. Rate limits or blocked network access may temporarily stop them; when that happens the page falls back to data/live-interviews.js (last generated '+snapshotDate+'). Run scripts/collect_live_interviews.py to refresh the snapshot.','muted'));
+}
+function renderArticles(){
+ const heading=el('h2','Recent interview articles');
+ const intro=el('p','Recent links from Google News RSS about interview questions. These are article links for review, not verified questions or answers.','muted');
+ view.append(heading,intro);
+ const data=window.DATA&&window.DATA.interviewArticles;
+ if(!data||!data.topics){view.append(el('p','No article snapshot is available yet. Run scripts/collect_interview_question_sources.py or the daily GitHub Action to generate data/interview-articles.js.','muted'));return}
+ const topics=data.topics,generated=data.generatedAt?new Date(data.generatedAt):null;
+ if(generated&&!isNaN(generated))view.append(el('p','Updated '+generated.toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · links from the last '+(data.windowDays||30)+' days.','live-status'));
+ const controls=el('div',undefined,'live-controls'),wrap=el('div'),label=el('label','Topic');label.htmlFor='articles-topic';
+ const select=el('select');select.id='articles-topic';
+ const allOption=el('option','All topics');allOption.value='all';select.append(allOption);
+ Object.entries(topics).forEach(([key,topic])=>{const option=el('option',topic.name);option.value=key;select.append(option)});
+ select.value=topics[state.articlesTopic]?state.articlesTopic:'all';state.articlesTopic=select.value;
+ wrap.append(label,select);controls.append(wrap);
+ const count=el('p',undefined,'live-status'),list=el('div');
+ view.append(controls,count,list);
+ function fillArticles(){
+  const key=state.articlesTopic||'all',entries=key==='all'?Object.entries(topics):Object.entries(topics).filter(([topicKey])=>topicKey===key);
+  const shown=entries.filter(([,topic])=>(topic.items||[]).length),total=shown.reduce((sum,[,topic])=>sum+topic.items.length,0);
+  count.textContent=total+' article link'+(total===1?'':'s');list.replaceChildren();
+  if(!total){
+   const topic=key==='all'?null:topics[key];
+   list.append(el('p',topic&&topic.error?'Could not load: '+topic.error:'No recent interview-question articles found for the last '+(data.windowDays||30)+' days. The daily workflow will refresh this list.','muted'));return;
+  }
+  entries.forEach(([topicKey,topic])=>{
+   const items=topic.items||[];if(!items.length)return;
+   const section=el('section',undefined,'live-section');section.append(el('h3',topic.name));
+   items.forEach(item=>{
+    const url=safeHttps(item.url);if(!url)return;
+    const card=el('article',undefined,'card live-item');
+    card.append(el('span',topic.name,'topic'),el('h3',item.title));
+    const meta=[item.published||'date unknown',item.source||''].filter(Boolean).join(' · ');
+    if(meta)card.append(el('p',meta,'meta'));
+    const link=el('a','Open article','source');link.href=url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);section.append(card);
+   });
+   list.append(section);
+  });
+ }
+ select.onchange=()=>{state.articlesTopic=select.value;fillArticles()};
+ fillArticles();
+}
+function render(){view.replaceChildren();if(state.mode==='mock')renderMock();else if(state.mode==='learn')renderLearn();else if(state.mode==='explore')renderExplore();else if(state.mode==='revise')renderRevise();else if(state.mode==='live')renderLive();else if(state.mode==='articles')renderArticles();else renderInterviews()}
 document.getElementById('interviews-tab').onclick=()=>setMode('interviews');
 document.getElementById('mock-tab').onclick=()=>setMode('mock');
 document.getElementById('learn-tab').onclick=()=>setMode('learn');
 document.getElementById('explore-tab').onclick=()=>setMode('explore');
 document.getElementById('revise-tab').onclick=()=>setMode('revise');
+document.getElementById('live-tab').onclick=()=>setMode('live');
+document.getElementById('articles-tab').onclick=()=>setMode('articles');
 if(!Array.isArray(groups)||!groups.length){view.textContent='Interview questions could not be loaded. Check data/interviews.js and reload this page.'}
 else render();
 </script>
