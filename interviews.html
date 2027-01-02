@@ -69,6 +69,8 @@ p{margin:8px 0}
 .progress-note{color:var(--mu);font-size:.9rem}
 .review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .review-actions .primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.note-editor{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.note-editor textarea{margin-top:4px}
 .live-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}
 .live-controls>div{flex:1;min-width:180px}
 .live-controls label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
@@ -146,6 +148,7 @@ function searchWeb(query,interviewQuery=false){
 document.querySelector('.global-search').onsubmit=event=>{event.preventDefault();searchWeb(document.getElementById('general-query').value)};
 document.getElementById('close-web-search').onclick=()=>{webResults.hidden=true;webFrame.src='about:blank'};
 const progressKey='techchronicle-interview-review-v1';
+const notesKey='techchronicle-interview-notes-v1';
 const reviewIntervals=[1,3,7,14,30,60];
 const levelGuidance={
  Beginner:'Start with a plain-language definition and one example.',
@@ -169,10 +172,21 @@ function loadReviews(){
    return{items:items,message:''};
  }catch(error){return{items:{},message:'Saved revision progress could not be read. New progress will stay in this tab.'}}
 }
-const savedReviews=loadReviews();
+function loadNotes(){
+ try{
+   const raw=localStorage.getItem(notesKey);
+   if(!raw)return{items:{},message:''};
+   const parsed=JSON.parse(raw);
+   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Invalid saved notes');
+   const items={};
+   Object.keys(parsed).forEach(key=>{if(typeof parsed[key]==='string'&&parsed[key].trim())items[key]=parsed[key].slice(0,4000)});
+   return{items:items,message:''};
+ }catch(error){return{items:{},message:'Saved notes could not be read. New notes will stay in this tab.'}}
+}
+const savedReviews=loadReviews(),savedNotes=loadNotes();
 const isPracticeGroup=group=>/(\(by Claude\)|\(practice questions\))/i.test(group&&group.name||'');
 (groups||[]).forEach(group=>{group.practice=isPracticeGroup(group)});
-const state={mode:'interviews',query:'',browseTopic:'all',typeFilter:'all',topic:'all',index:-1,question:null,answer:'',revealed:false,learnTopic:'all',learnQuery:'',level:'Interview',articlesTopic:'all',reviews:savedReviews.items,reviewMessage:'',revision:{active:false,items:[],index:0,draft:'',revealed:false},storageMessage:savedReviews.message};
+const state={mode:'interviews',query:'',browseTopic:'all',typeFilter:'all',topic:'all',index:-1,question:null,answer:'',revealed:false,learnTopic:'all',learnQuery:'',level:'Interview',articlesTopic:'all',reviews:savedReviews.items,notes:savedNotes.items,openNote:'',reviewMessage:'',revision:{active:false,items:[],index:0,draft:'',revealed:false},storageMessage:savedReviews.message||savedNotes.message};
 const allQuestions=(groups||[]).flatMap(group=>group.questions.map(question=>({...question,topic:group.name,key:group.key,practice:Boolean(group.practice)})));
 function normalize(value){return String(value||'').toLowerCase().replace(/\s+/g,' ').trim()}
 function questionId(question){return question.key+':'+normalize(question.question)}
@@ -180,14 +194,23 @@ function saveReviews(){
  try{localStorage.setItem(progressKey,JSON.stringify(state.reviews));state.storageMessage=''}
  catch(error){state.storageMessage='Revision progress could not be saved in this browser. It will be available only until this tab closes.'}
 }
+function saveNotes(){
+ try{localStorage.setItem(notesKey,JSON.stringify(state.notes));state.storageMessage=''}
+ catch(error){state.storageMessage='Notes could not be saved in this browser. They will be available only until this tab closes.'}
+}
+function updateNote(id,value){
+ const text=String(value||'').slice(0,4000);
+ if(text.trim())state.notes[id]=text;else delete state.notes[id];
+ saveNotes();
+}
 function exportProgress(){
- const payload={app:'TechChronicle',version:1,exportedAt:new Date().toISOString(),reviews:state.reviews};
+ const payload={app:'TechChronicle',version:2,exportedAt:new Date().toISOString(),reviews:state.reviews,notes:state.notes};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download='techchronicle-revision-'+new Date().toISOString().slice(0,10)+'.json';
  document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
- state.reviewMessage='Progress exported.';render();
+ state.reviewMessage='Progress and notes exported.';render();
 }
 function importProgress(text){
  try{
@@ -202,8 +225,16 @@ function importProgress(text){
   });
   const count=Object.keys(items).length;
   if(!count&&Object.keys(source).length)throw new Error('No valid entries');
-  state.reviews=items;saveReviews();state.revision={active:false,items:[],index:0,draft:'',revealed:false};
-  state.reviewMessage='Imported '+count+' saved question'+(count===1?'':'s')+(skipped?' ('+skipped+' skipped)':'')+'.';render();
+  let importedNotes=null;
+  if(parsed&&typeof parsed==='object'&&parsed.notes&&typeof parsed.notes==='object'&&!Array.isArray(parsed.notes)){
+   importedNotes={};
+   Object.keys(parsed.notes).forEach(key=>{if(typeof parsed.notes[key]==='string'&&parsed.notes[key].trim())importedNotes[key]=parsed.notes[key].slice(0,4000)});
+  }
+  state.reviews=items;saveReviews();
+  if(importedNotes){state.notes=importedNotes;saveNotes();state.openNote=''}
+  state.revision={active:false,items:[],index:0,draft:'',revealed:false};
+  const noteCount=importedNotes?Object.keys(importedNotes).length:0;
+  state.reviewMessage='Imported '+count+' saved question'+(count===1?'':'s')+(skipped?' ('+skipped+' skipped)':'')+(importedNotes?' and '+noteCount+' note'+(noteCount===1?'':'s'):'')+'.';render();
  }catch(error){state.reviewMessage='Could not import that progress file. Choose a JSON file exported from TechChronicle.';render()}
 }
 function resetProgress(){
@@ -216,6 +247,14 @@ function addToReview(question){
  const id=questionId(question);
  if(!state.reviews[id])state.reviews[id]={dueAt:Date.now(),interval:0,lastCorrect:null,reviewedAt:null};
  saveReviews();render();
+}
+function noteEditor(question){
+ const id=questionId(question),fieldId='note-'+id.replace(/[^a-z0-9]+/g,'-').slice(0,70);
+ const wrap=el('div',undefined,'note-editor'),label=el('label','Your private note');label.htmlFor=fieldId;
+ const note=el('textarea');note.id=fieldId;note.rows=4;note.maxLength=4000;note.placeholder='Write your own explanation, example, or reminder…';note.value=state.notes[id]||'';
+ note.oninput=()=>updateNote(id,note.value);
+ wrap.append(label,note,el('p','Saved automatically in this browser. Export from Revise to back it up.','progress-note'));
+ return wrap;
 }
 function progressNotice(){if(state.storageMessage)view.append(el('p',state.storageMessage,'progress-note'))}
 function sourceLink(question){try{const url=new URL(question.url);if(url.protocol!=='https:')return null;const link=el('a',question.source||url.hostname,'source');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';return link}catch{return null}}
@@ -350,9 +389,10 @@ function renderLearn(){
    }else matched.forEach(question=>{
      const item=el('article',undefined,'card question'),topic=el('span',question.topic,'topic'),prompt=el('h3',question.question),answer=el('details'),summary=el('summary','Review sample answer');
      answer.append(summary,el('p',question.answer||'No sample answer is available.'));
-     const actions=el('div',undefined,'path-actions'),save=el('button',state.reviews[questionId(question)]?'In revision':'Add to revision');
-     save.type='button';save.disabled=Boolean(state.reviews[questionId(question)]);save.onclick=()=>addToReview(question);
-     actions.append(save);item.append(topic,prompt,answer);const source=sourceLink(question);if(source)item.append(source);item.append(actions);list.append(item);
+     const qid=questionId(question),noteOpen=state.openNote===qid,actions=el('div',undefined,'path-actions'),save=el('button',state.reviews[qid]?'In revision':'Add to revision');
+     save.type='button';save.disabled=Boolean(state.reviews[qid]);save.onclick=()=>addToReview(question);
+     const noteButton=el('button',state.notes[qid]?'Notes (saved)':'Add note');noteButton.type='button';noteButton.setAttribute('aria-expanded',String(noteOpen));noteButton.onclick=()=>{state.openNote=noteOpen?'':qid;render()};
+     actions.append(save,noteButton);item.append(topic,prompt,answer);const source=sourceLink(question);if(source)item.append(source);item.append(actions);if(noteOpen)item.append(noteEditor(question));list.append(item);
    });
    const liveBox=el('section',undefined,'live-section');liveBox.id='learn-live';list.append(liveBox);
    ensureLiveSearch('learn',state.learnTopic,search.value,liveBox,()=>drawLiveSearchBox(liveBox,'learn',search.value,state.learnTopic),delay?450:0);
@@ -411,17 +451,18 @@ function renderRevise(){
    if(state.revision.revealed){
      card.append(el('h3','Sample answer','answer'),el('p',question.answer||'No sample answer is available.'));
      const source=sourceLink(question);if(source)card.append(source);
+     const revisionNote=state.notes[questionId(question)];if(revisionNote){card.append(el('h3','My note','answer'),el('p',revisionNote))}
      const actions=el('div',undefined,'review-actions'),known=el('button','I knew this'),retry=el('button','Need more practice','primary');
      known.type='button';retry.type='button';known.onclick=()=>rateRevision(true);retry.onclick=()=>rateRevision(false);actions.append(known,retry);card.append(actions);
    }
    view.append(card);progressNotice();return;
  }
- const due=dueQuestions(),savedCount=Object.keys(state.reviews).length,dueCard=el('div',undefined,'card');dueCard.append(el('h3','Due now'),el('p',due.length?due.length+' questions are ready for review.':'No questions are due right now.','muted'));
- dueCard.append(el('p','Saved: '+savedCount+' question'+(savedCount===1?'':'s')+' · Due now: '+due.length,'progress-note'));
+ const due=dueQuestions(),savedCount=Object.keys(state.reviews).length,noteCount=Object.keys(state.notes).length,dueCard=el('div',undefined,'card');dueCard.append(el('h3','Due now'),el('p',due.length?due.length+' questions are ready for review.':'No questions are due right now.','muted'));
+ dueCard.append(el('p','Saved: '+savedCount+' question'+(savedCount===1?'':'s')+' · Notes: '+noteCount+' · Due now: '+due.length,'progress-note'));
  const start=el('button',due.length?'Start revision ('+Math.min(due.length,6)+')':'Start revision');start.type='button';start.className='primary';start.disabled=!due.length;start.onclick=startRevision;dueCard.append(start);
  if(!savedCount)dueCard.append(el('p','Add a question from Learn or Explore to begin.','progress-note'));
  view.append(dueCard);
- const manage=el('section',undefined,'card');manage.append(el('h3','Study progress'),el('p','Progress is saved in this browser. Export a backup or import it on another device.','muted'));
+ const manage=el('section',undefined,'card');manage.append(el('h3','Study progress'),el('p','Progress and private notes are saved in this browser. Export a backup or import it on another device.','muted'));
  const manageActions=el('div',undefined,'review-actions'),exportButton=el('button','Export progress'),importButton=el('button','Import progress'),resetButton=el('button','Reset progress');
  exportButton.type='button';importButton.type='button';resetButton.type='button';
  exportButton.onclick=exportProgress;resetButton.onclick=resetProgress;
