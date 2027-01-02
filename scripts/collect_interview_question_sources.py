@@ -8,7 +8,8 @@ from pathlib import Path
 import json
 import re
 import sys
-from urllib.error import URLError
+import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
@@ -16,7 +17,16 @@ import xml.etree.ElementTree as ET
 
 TOPICS = ("Java", "Spring", "Python", "Angular", "React", "Android", "AWS", "Linux", "Struts")
 TOPIC_KEYS = {"Java": "java", "Spring": "spring", "Python": "python", "Angular": "angular", "React": "react", "Android": "android", "AWS": "aws", "Linux": "linux", "Struts": "struts"}
-WINDOW_DAYS = 30
+TOPIC_ALIASES = {
+    "Spring": ("spring boot", "spring framework", "spring mvc", "spring security", "spring cloud"),
+    "React": ("reactjs", "react.js", "react native"),
+    "Angular": ("angularjs", "angular.js"),
+}
+TOPIC_CONTEXT = {
+    "Spring": ("spring boot", "spring framework", "spring mvc", "spring security", "spring cloud", "java", "microservice"),
+    "React": ("reactjs", "react.js", "react native", "javascript", "frontend", "front-end", "component", "jsx", "hooks"),
+}
+WINDOW_DAYS = 180
 MAX_RESULTS_PER_TOPIC = 8
 TIMEOUT_SECONDS = 20
 OUTPUT_PATH = Path("output/interview-question-sources.md")
@@ -61,11 +71,22 @@ def _https_url(value):
     return url if parsed.scheme == "https" and parsed.netloc else None
 
 
+def _contains_term(text, term):
+    pattern = re.escape(term.casefold())
+    return re.search(rf"(?<!\w){pattern}(?!\w)", text) is not None
+
+
 def _is_relevant(topic, title, description):
     text = _plain_text(f"{title} {description}").casefold()
-    topic_pattern = re.escape(topic.casefold())
-    has_topic = re.search(rf"(?<!\w){topic_pattern}(?!\w)", text) is not None
-    return has_topic and "interview" in text and re.search(r"\bquestions?\b", text) is not None
+    terms = (topic.casefold(), *TOPIC_ALIASES.get(topic, ()))
+    if not any(_contains_term(text, term) for term in terms):
+        return False
+    if re.search(r"\binterview\s+questions\b", text) is None:
+        return False
+    context_terms = TOPIC_CONTEXT.get(topic)
+    if context_terms and not any(term in text for term in context_terms):
+        return False
+    return True
 
 
 def parse_feed(xml_text, topic, now=None):
@@ -107,15 +128,22 @@ def parse_feed(xml_text, topic, now=None):
 
 
 def fetch_topic(topic):
-    query = f'"{topic} interview questions"'
+    query = f"{topic} interview questions"
     params = urlencode({"q": query, "hl": "en", "gl": "IN", "ceid": "IN:en"})
     url = "https://news.google.com/rss/search?" + params
     request = Request(
         url,
         headers={"User-Agent": "TechChronicleInterviewQuestionResearch/1.0"},
     )
-    with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        return parse_feed(response.read(), topic)
+    for attempt in range(2):
+        try:
+            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                return parse_feed(response.read(), topic)
+        except HTTPError as error:
+            if error.code == 429 and attempt == 0:
+                time.sleep(2)
+                continue
+            raise
 
 
 def render_report(results, errors, generated_at=None):
@@ -182,7 +210,9 @@ def render_articles(results, errors, generated_at=None):
 def main():
     results = {}
     errors = {}
-    for topic in TOPICS:
+    for index, topic in enumerate(TOPICS):
+        if index:
+            time.sleep(1)
         try:
             results[topic] = fetch_topic(topic)
         except (ET.ParseError, URLError, TimeoutError, OSError, ValueError) as error:

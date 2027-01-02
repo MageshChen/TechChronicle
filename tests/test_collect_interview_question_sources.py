@@ -23,7 +23,7 @@ class InterviewQuestionSourceTests(unittest.TestCase):
           <item>
             <title>Java interview questions old article</title>
             <link>https://example.com/old</link>
-            <pubDate>Fri, 01 Oct 2026 12:00:00 GMT</pubDate>
+            <pubDate>Mon, 01 Jun 2026 12:00:00 GMT</pubDate>
           </item>
           <item>
             <title>Java interview questions insecure link</title>
@@ -78,10 +78,43 @@ class InterviewQuestionSourceTests(unittest.TestCase):
         prefix = "window.DATA = window.DATA || {};\nDATA.interviewArticles = "
         self.assertTrue(script.startswith(prefix))
         payload = json.loads(script[len(prefix) :].rstrip().removesuffix(";"))
-        self.assertEqual(payload["windowDays"], 30)
+        self.assertEqual(payload["windowDays"], 180)
         self.assertEqual(payload["topics"]["java"]["items"][0]["published"], "2027-01-01")
         self.assertEqual(payload["topics"]["react"]["items"], [])
         self.assertEqual(payload["topics"]["spring"]["error"], "URLError: offline")
+
+    def test_common_word_topics_require_technology_context(self):
+        feed = """\
+        <rss><channel>
+          <item>
+            <title>In the spring of 2027, there will be one question for Russia</title>
+            <link>https://example.com/season</link>
+            <description>An interview about politics.</description>
+            <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+          </item>
+          <item>
+            <title>Top Spring Boot interview questions for 2027</title>
+            <link>https://example.com/spring-boot</link>
+            <description>Java microservice interview questions.</description>
+            <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+          </item>
+          <item>
+            <title>Musicians React to Bad Interview Questions</title>
+            <link>https://example.com/react-music</link>
+            <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+          </item>
+          <item>
+            <title>ReactJS interview questions and answers</title>
+            <link>https://example.com/reactjs</link>
+            <description>JavaScript frontend component interview questions.</description>
+            <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+          </item>
+        </channel></rss>
+        """
+        now = datetime(2027, 1, 2, tzinfo=timezone.utc)
+
+        self.assertEqual([item["url"] for item in parse_feed(feed, "Spring", now=now)], ["https://example.com/spring-boot"])
+        self.assertEqual([item["url"] for item in parse_feed(feed, "React", now=now)], ["https://example.com/reactjs"])
 
 
 if __name__ == "__main__":
